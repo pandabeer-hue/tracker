@@ -49,6 +49,14 @@ function routineKarte(r) {
           <button type="button" class="mini rot" data-punkt-loeschen="${p.id}" aria-label="${esc(p.name)} löschen">✕</button>
         </li>`).join('')}
       </ul>
+      <div class="erinnerung-zeile">
+        <label class="zeile">
+          <input type="checkbox" class="haken" data-erinnerung-an="${r.id}" ${r.erinnerung_uhrzeit ? 'checked' : ''}>
+          Tägliche Erinnerung um
+        </label>
+        <input type="time" class="zeit-feld" data-erinnerung-zeit="${r.id}" value="${r.erinnerung_uhrzeit || '07:50'}"
+          ${r.erinnerung_uhrzeit ? '' : 'disabled'} aria-label="Uhrzeit der Erinnerung für ${esc(r.name)}">
+      </div>
       <form class="neu-zeile" data-neu-form="${r.id}">
         <input type="text" data-neu="${r.id}" placeholder="Neuer Unterpunkt" aria-label="Neuer Unterpunkt für ${esc(r.name)}" required>
         <button type="submit" class="knopf-klein">Hinzufügen</button>
@@ -67,6 +75,13 @@ el.addEventListener('change', (e) => {
   if (f.dataset.routineFarbe) aktion(() => aendereRoutine(f.dataset.routineFarbe, { farbe: f.value }));
   if (f.dataset.routineName && wert) aktion(() => aendereRoutine(f.dataset.routineName, { name: wert }));
   if (f.dataset.punktName && wert) aktion(() => aenderePunkt(f.dataset.punktName, { name: wert }));
+  // Erinnerung ein/aus oder Uhrzeit geändert (letzte_erinnerung zurücksetzen, damit die neue Zeit heute noch gilt)
+  if (f.dataset.erinnerungAn || f.dataset.erinnerungZeit) {
+    const id = f.dataset.erinnerungAn || f.dataset.erinnerungZeit;
+    const an = el.querySelector(`[data-erinnerung-an="${id}"]`).checked;
+    const zeit = el.querySelector(`[data-erinnerung-zeit="${id}"]`).value || '07:50';
+    aktion(() => aendereRoutine(id, { erinnerung_uhrzeit: an ? zeit : null, letzte_erinnerung: null }));
+  }
 });
 
 el.addEventListener('submit', (e) => {

@@ -94,6 +94,8 @@
     <section id="einstellungen" class="seite" aria-labelledby="titel-einstellungen" hidden>
       <h1 id="titel-einstellungen">Einstellungen</h1>
       <div id="verwalten"></div>
+      <h2>Benachrichtigungen</h2>
+      <div class="karte" id="push-bereich"><p class="gedaempft">Lädt …</p></div>
       <h2>Konto</h2>
       <div class="karte">
         <p class="gedaempft">Angemeldet als</p>
@@ -181,6 +183,22 @@
         <div>
           <label for="todo-uhrzeit">Uhrzeit (optional)</label>
           <input id="todo-uhrzeit" type="time">
+        </div>
+      </div>
+
+      <div id="todo-erinnerung-feld">
+        <label for="todo-erinnerung">Erinnerung</label>
+        <div class="zwei-spalten">
+          <div>
+            <select id="todo-erinnerung">
+              <option value="">Keine</option>
+              <option value="0">Am selben Tag</option>
+              <option value="1">Am Vortag</option>
+            </select>
+          </div>
+          <div>
+            <input id="todo-erinnerung-zeit" type="time" aria-label="Uhrzeit der Erinnerung">
+          </div>
         </div>
       </div>
 
