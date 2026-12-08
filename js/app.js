@@ -1,5 +1,8 @@
-// Hauptdatei der App: Anmeldung und Reiter-Leiste
+// Hauptdatei der App: Anmeldung, Reiter-Leiste und Laden der Daten
 import { supabase, istEingerichtet } from './supabase.js';
+import { ladeAlles, zeichneAlles } from './daten.js';
+import { pruefeNeuenTag } from './heute.js';
+import './verwalten.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -26,21 +29,48 @@ document.querySelectorAll('.reiter').forEach((knopf) => {
   knopf.addEventListener('click', () => zeigeReiter(knopf.dataset.ziel));
 });
 
-// ---------- Datum auf „Heute“ (Zeitzone Berlin) ----------
-$('datum-heute').textContent = new Date().toLocaleDateString('de-DE', {
-  weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Berlin',
-});
-
 // ---------- Anzeige je nach Anmeldung ----------
-function zeigeApp(sitzung) {
+let nutzerId = null; // wer gerade angemeldet ist
+
+async function zeigeApp(sitzung) {
   const angemeldet = Boolean(sitzung);
   $('anmeldung').hidden = angemeldet;
   $('app').hidden = !angemeldet;
-  if (angemeldet) {
-    $('konto-email').textContent = sitzung.user.email;
+  if (!angemeldet) {
+    nutzerId = null;
+    return;
+  }
+  $('konto-email').textContent = sitzung.user.email;
+  if (sitzung.user.id !== nutzerId) {
+    nutzerId = sitzung.user.id;
     zeigeReiter(location.hash.slice(1));
+    await ersterStart();
   }
 }
+
+// Daten zum ersten Mal laden; bei Problemen einen Hinweis zeigen
+async function ersterStart() {
+  try {
+    await ladeAlles();
+    zeichneAlles();
+  } catch (fehler) {
+    console.error(fehler);
+    $('heute-inhalt').innerHTML = `
+      <div class="karte">
+        <p>Die Daten konnten nicht geladen werden.</p>
+        <p class="gedaempft">Wurde das SQL aus <code>supabase/schritt3.sql</code> in Supabase ausgeführt?
+        Sonst bitte Internetverbindung prüfen und die App neu öffnen.</p>
+      </div>`;
+  }
+}
+
+// Beim Zurückkehren in die App: neuer Tag? Und Daten neu laden (z. B. Änderungen vom iPad)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && nutzerId) {
+    pruefeNeuenTag();
+    ladeAlles().then(zeichneAlles).catch(() => {}); // ohne Internet: einfach alte Daten behalten
+  }
+});
 
 // ---------- Anmelden ----------
 $('login-form').addEventListener('submit', async (e) => {
@@ -65,6 +95,7 @@ $('abmelden').addEventListener('click', () => supabase.auth.signOut());
 if (!istEingerichtet) {
   $('nicht-eingerichtet').hidden = false;
 } else {
-  // Reagiert auf Anmelden, Abmelden und gespeicherte Sitzung beim Start
-  supabase.auth.onAuthStateChange((_ereignis, sitzung) => zeigeApp(sitzung));
+  // Reagiert auf Anmelden, Abmelden und gespeicherte Sitzung beim Start.
+  // setTimeout: Supabase empfiehlt, hier nicht direkt weitere Anfragen zu starten.
+  supabase.auth.onAuthStateChange((_ereignis, sitzung) => setTimeout(() => zeigeApp(sitzung), 0));
 }
