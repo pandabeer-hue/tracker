@@ -7,6 +7,7 @@ import './verwalten.js';
 import './kalender.js';
 import './todos.js';
 import { zeigeReiter } from './reiter.js';
+import { zeichnePush } from './push.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -39,6 +40,7 @@ async function ersterStart() {
   try {
     await ladeAlles();
     zeichneAlles();
+    zeichnePush().catch((f) => console.error(f));
   } catch (fehler) {
     console.error(fehler);
     $('heute-inhalt').innerHTML = `

@@ -1,5 +1,5 @@
 // Service Worker
-// Offline-Betrieb ist nicht nötig. In Schritt 6 kommen hier die Push-Nachrichten dazu.
+// Offline-Betrieb ist nicht nötig. Er sorgt für frische Dateien und zeigt Push-Nachrichten an.
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
@@ -12,4 +12,24 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(anfrage, { cache: 'no-cache' }).catch(() => fetch(anfrage))
   );
+});
+
+// Push-Nachricht empfangen → als Mitteilung anzeigen
+self.addEventListener('push', (event) => {
+  let daten = {};
+  try { daten = event.data ? event.data.json() : {}; } catch { daten = { text: event.data?.text() }; }
+  event.waitUntil(self.registration.showNotification(daten.titel || 'Tracker', {
+    body: daten.text || '',
+    icon: 'icons/icon-192.png',
+  }));
+});
+
+// Auf die Mitteilung getippt → App öffnen
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const fenster = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (fenster.length > 0) return fenster[0].focus();
+    return self.clients.openWindow('./#heute');
+  })());
 });

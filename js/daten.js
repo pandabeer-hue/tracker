@@ -65,7 +65,7 @@ export async function ladeAlles() {
     return ladeAlles();
   }
 
-  d.routinen = routinen.sort(nachReihenfolge);
+  d.routinen = routinen.map(kurzeUhrzeit).sort(nachReihenfolge);
   d.punkte = punkte.sort(nachReihenfolge);
   d.habits = habits.sort(nachReihenfolge);
   d.routineHaken = new Set(rHaken.map((h) => h.punkt_id + '|' + h.tag));
@@ -77,7 +77,7 @@ export async function ladeAlles() {
 
 async function legeStartwerteAn() {
   pruefe(await supabase.from('routinen').insert([
-    { name: 'Morgenroutine', farbe: cssVar('--habit-1'), reihenfolge: 0 },
+    { name: 'Morgenroutine', farbe: cssVar('--habit-1'), reihenfolge: 0, erinnerung_uhrzeit: '07:50' },
     { name: 'Abendroutine', farbe: cssVar('--habit-2'), reihenfolge: 1 },
   ]));
   pruefe(await supabase.from('habits').insert({
@@ -222,8 +222,12 @@ export async function loescheHabit(id) {
 // =========================================================
 
 // Datenbank liefert Uhrzeiten als '10:00:00' → auf '10:00' kürzen
+const kurz = (zeit) => (zeit ? zeit.slice(0, 5) : null);
 function kurzeUhrzeit(zeile) {
-  return { ...zeile, uhrzeit: zeile.uhrzeit ? zeile.uhrzeit.slice(0, 5) : null };
+  const neu = { ...zeile };
+  if ('uhrzeit' in neu) neu.uhrzeit = kurz(neu.uhrzeit);
+  if ('erinnerung_uhrzeit' in neu) neu.erinnerung_uhrzeit = kurz(neu.erinnerung_uhrzeit);
+  return neu;
 }
 
 // War das Todo zu diesem Zeitpunkt schon fällig vorbei? (Tag vorbei – oder am Tag, aber Uhrzeit vorbei)

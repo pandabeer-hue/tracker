@@ -29,6 +29,7 @@ function wann(t) {
       : kurzDatum(t.faellig_am);
   if (t.uhrzeit) text += ' · ' + t.uhrzeit;
   if (t.serie_id) text = '↻ ' + text;
+  if (t.erinnerung_uhrzeit && !t.serie_id) text += ' · 🔔';
   return text;
 }
 
@@ -106,7 +107,13 @@ function serienText(s) {
   if (s.uhrzeit) text += ` · ${s.uhrzeit}`;
   const naechstes = naechstesVorkommen(s);
   if (naechstes) text += ` · nächstes Mal ${kurzDatum(naechstes)}`;
+  if (s.erinnerung_uhrzeit) text += ` · 🔔 ${erinnerungText(s)}`;
   return text;
+}
+
+// „am Vortag 13:00“ oder „am selben Tag 08:00“
+function erinnerungText(e) {
+  return `${e.erinnerung_tage_vorher === 1 ? 'am Vortag' : 'am selben Tag'} ${e.erinnerung_uhrzeit}`;
 }
 
 // ---------- Bedienung (gilt auf „Heute“ und im Reiter „Todos“) ----------
@@ -152,6 +159,10 @@ function oeffneDialog(neuerModus, eintrag) {
   $('todo-uhrzeit').value = eintrag?.uhrzeit || '';
   $('todo-wiederholung').value = '';
   $('todo-wiederholung-feld').hidden = modus !== 'neu';
+  // Erinnerung: bei einzelnen Vorkommen einer Serie gilt die Erinnerung der Serie
+  $('todo-erinnerung-feld').hidden = modus === 'todo' && Boolean(eintrag.serie_id);
+  $('todo-erinnerung').value = eintrag?.erinnerung_uhrzeit ? String(eintrag.erinnerung_tage_vorher) : '';
+  $('todo-erinnerung-zeit').value = eintrag?.erinnerung_uhrzeit || '13:00';
   $('todo-loeschen').hidden = modus === 'neu';
   $('todo-loeschen').textContent = modus === 'serie' ? 'Wiederkehrendes Todo löschen' : 'Todo löschen';
   aktualisiereTexte();
@@ -160,16 +171,25 @@ function oeffneDialog(neuerModus, eintrag) {
 
 // Beschriftung und Hinweis passend zum Modus
 function aktualisiereTexte() {
+  $('todo-erinnerung-zeit').disabled = !$('todo-erinnerung').value;
   const wiederkehrend = modus === 'serie' || $('todo-wiederholung').value;
   $('todo-datum-label').textContent = wiederkehrend ? 'Erstes Mal am' : 'Datum';
   let hinweis = '';
   if (wiederkehrend) hinweis = 'Wiederholt sich jede Woche am gleichen Wochentag. Ist die Uhrzeit vorbei, landet es unter „Wichtig“.';
   if (modus === 'serie') hinweis += ' Änderungen gelten ab heute; erledigte und verpasste bleiben, wie sie sind.';
-  if (modus === 'todo' && bearbeitet.serie_id) hinweis = 'Gehört zu einem wiederkehrenden Todo. Änderungen gelten nur für dieses eine Mal.';
+  if (modus === 'todo' && bearbeitet.serie_id) hinweis = 'Gehört zu einem wiederkehrenden Todo. Änderungen gelten nur für dieses eine Mal. Die Erinnerung stellst du beim wiederkehrenden Todo ein (Reiter Todos → Wiederkehrend).';
   $('todo-hinweis').textContent = hinweis;
   $('todo-hinweis').hidden = !hinweis;
 }
-$('todo-wiederholung').addEventListener('change', aktualisiereTexte);
+$('todo-wiederholung').addEventListener('change', () => {
+  // Startwert für wiederkehrende Todos (Uni-Aufgaben): am Vortag um 13:00
+  if ($('todo-wiederholung').value && !$('todo-erinnerung').value) {
+    $('todo-erinnerung').value = '1';
+    $('todo-erinnerung-zeit').value = '13:00';
+  }
+  aktualisiereTexte();
+});
+$('todo-erinnerung').addEventListener('change', aktualisiereTexte);
 
 $('todo-form').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -179,14 +199,23 @@ $('todo-form').addEventListener('submit', (e) => {
   if (!titel || !datum) return;
   dialog.close();
 
+  // Erinnerung: keine, am selben Tag oder am Vortag um eine Uhrzeit
+  const auswahl = $('todo-erinnerung').value;
+  const erinnerung = auswahl
+    ? { erinnerung_tage_vorher: Number(auswahl), erinnerung_uhrzeit: $('todo-erinnerung-zeit').value || '13:00' }
+    : { erinnerung_tage_vorher: 0, erinnerung_uhrzeit: null };
+
   if (modus === 'serie') {
-    aktion(() => speichereSerie(bearbeitet.id, { titel, start_am: datum, uhrzeit }));
-  } else if (modus === 'todo') {
+    aktion(() => speichereSerie(bearbeitet.id, { titel, start_am: datum, uhrzeit, ...erinnerung, erinnert_fuer: null }));
+  } else if (modus === 'todo' && bearbeitet.serie_id) {
     aktion(() => aendereTodo(bearbeitet.id, { titel, faellig_am: datum, uhrzeit }));
+  } else if (modus === 'todo') {
+    // erinnert_am zurücksetzen, damit eine geänderte Erinnerung wieder verschickt wird
+    aktion(() => aendereTodo(bearbeitet.id, { titel, faellig_am: datum, uhrzeit, ...erinnerung, erinnert_am: null }));
   } else if ($('todo-wiederholung').value) {
-    aktion(() => speichereSerie(null, { titel, start_am: datum, uhrzeit, wiederholung: $('todo-wiederholung').value }));
+    aktion(() => speichereSerie(null, { titel, start_am: datum, uhrzeit, wiederholung: $('todo-wiederholung').value, ...erinnerung }));
   } else {
-    aktion(() => neuesTodo({ titel, faellig_am: datum, uhrzeit }));
+    aktion(() => neuesTodo({ titel, faellig_am: datum, uhrzeit, ...erinnerung }));
   }
 });
 

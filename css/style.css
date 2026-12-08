@@ -564,3 +564,17 @@ input.zahl-feld { width: 64px; margin: 0; text-align: center; }
 
 .zwei-spalten { display: flex; gap: var(--abstand-s); }
 .zwei-spalten > div { flex: 1; min-width: 0; }
+
+/* ===== Erinnerungen ===== */
+.erinnerung-zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-s);
+  margin-top: var(--abstand-s);
+  padding-top: var(--abstand-s);
+  border-top: var(--rand-breite) solid var(--farbe-rand);
+}
+input.zeit-feld { width: 130px; margin: 0; }
+input.zeit-feld:disabled { opacity: 0.4; }
+#todo-erinnerung-feld .zwei-spalten input, #todo-erinnerung-feld .zwei-spalten select { margin-bottom: var(--abstand-m); }
