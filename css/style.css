@@ -13,6 +13,7 @@
   --farbe-akzent: #0B7A5F;
   --farbe-akzent-text: #FFFFFF;
   --farbe-fehler: #D93636;
+  --farbe-leer: #ECEEF2;      /* leere Kästchen im Raster */
 
   /* Habit-Farben (Vorschläge) */
   --habit-1: #12A37F;
@@ -409,3 +410,114 @@ input.zahl-feld { width: 64px; margin: 0; text-align: center; }
   cursor: pointer;
 }
 .farb-knopf[aria-pressed="true"] { outline: 3px solid var(--farbe-text); }
+
+/* ===== Kalender: Monatsansicht ===== */
+.monat {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.monat-kopf {
+  text-align: center;
+  font-size: 11px;
+  color: var(--farbe-text-gedaempft);
+  padding-bottom: 4px;
+}
+.monat-tag {
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--farbe-text);
+  font: inherit;
+  cursor: pointer;
+}
+.monat-tag:disabled { color: var(--farbe-text-gedaempft); opacity: 0.4; cursor: default; }
+.monat-tag.ist-heute { outline: 2px solid var(--farbe-akzent); }
+.monat-tag.ist-heute .tag-zahl { color: var(--farbe-akzent); }
+.monat-tag .punkte {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  max-width: 34px;
+}
+.monat-tag .punkt { width: 6px; height: 6px; }
+
+/* ===== Kalender: Detailansicht ===== */
+.zurueck { margin-bottom: var(--abstand-s); }
+
+.segmente {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: var(--abstand-m);
+  border: var(--rand-breite) solid var(--farbe-rand);
+  border-radius: 12px;
+  background: var(--farbe-karte);
+}
+.segmente button {
+  flex: 1;
+  min-height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--farbe-text-gedaempft);
+  font: inherit;
+  font-size: var(--schrift-klein);
+  font-weight: 600;
+  cursor: pointer;
+}
+.segmente button[aria-pressed="true"] { background: var(--farbe-text); color: var(--farbe-karte); }
+
+.raster-scroll { overflow-x: auto; padding: 3px 3px 4px 0; }
+.raster {
+  display: inline-grid;
+  grid-template-columns: 22px;
+  grid-auto-columns: var(--zelle);
+  grid-template-rows: auto repeat(7, var(--zelle)) auto;
+  gap: 3px;
+}
+.raster-wochentag, .raster-monat {
+  font-size: 10px;
+  color: var(--farbe-text-gedaempft);
+  align-self: center;
+  white-space: nowrap;
+}
+.raster-wochentag {
+  /* Wochentage bleiben beim seitlichen Scrollen stehen */
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  background: var(--farbe-karte);
+}
+.raster-ziel { font-size: 11px; font-weight: 700; text-align: center; }
+.zelle {
+  width: var(--zelle);
+  height: var(--zelle);
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: var(--farbe-leer);
+  cursor: pointer;
+}
+.zelle.gewaehlt { outline: 2px solid var(--farbe-text); outline-offset: 1px; }
+.zellen-info { margin-top: var(--abstand-s); }
+
+.stat-zeile strong { white-space: nowrap; }
+.stat-zeile {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--abstand-m);
+  min-height: var(--touch);
+  align-items: center;
+}

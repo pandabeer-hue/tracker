@@ -2,7 +2,10 @@
 import { supabase, istEingerichtet } from './supabase.js';
 import { ladeAlles, zeichneAlles } from './daten.js';
 import { pruefeNeuenTag } from './heute.js';
+import { esc } from './hilfen.js';
 import './verwalten.js';
+import './kalender.js';
+import { zeigeReiter } from './reiter.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -10,24 +13,6 @@ const $ = (id) => document.getElementById(id);
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
 }
-
-// ---------- Reiter wechseln ----------
-const REITER = ['heute', 'kalender', 'todos', 'einstellungen'];
-
-function zeigeReiter(name) {
-  if (!REITER.includes(name)) name = 'heute';
-  for (const r of REITER) $(r).hidden = r !== name;
-  document.querySelectorAll('.reiter').forEach((knopf) => {
-    if (knopf.dataset.ziel === name) knopf.setAttribute('aria-current', 'page');
-    else knopf.removeAttribute('aria-current');
-  });
-  history.replaceState(null, '', '#' + name); // merkt sich den Reiter
-  window.scrollTo(0, 0);
-}
-
-document.querySelectorAll('.reiter').forEach((knopf) => {
-  knopf.addEventListener('click', () => zeigeReiter(knopf.dataset.ziel));
-});
 
 // ---------- Anzeige je nach Anmeldung ----------
 let nutzerId = null; // wer gerade angemeldet ist
@@ -60,6 +45,7 @@ async function ersterStart() {
         <p>Die Daten konnten nicht geladen werden.</p>
         <p class="gedaempft">Wurde das SQL aus <code>supabase/schritt3.sql</code> in Supabase ausgeführt?
         Sonst bitte Internetverbindung prüfen und die App neu öffnen.</p>
+        <p class="klein gedaempft">Fehler: ${esc(fehler.message || fehler)}${fehler.code ? ' (' + esc(fehler.code) + ')' : ''}</p>
       </div>`;
   }
 }

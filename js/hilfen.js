@@ -1,9 +1,14 @@
 // Kleine Hilfsfunktionen für Datum und Text.
 // Ein Tag wird überall als Text 'JJJJ-MM-TT' gespeichert (z. B. '2026-12-08').
 
-// Heutiger Tag in der Zeitzone Berlin
-export function heute() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date());
+// Heutiger Tag (oder der Tag eines Zeitpunkts) in der Zeitzone Berlin
+export function heute(zeitpunkt = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(zeitpunkt);
+}
+
+// Anzahl Tage von Tag a bis Tag b
+export function tageZwischen(a, b) {
+  return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 86400000);
 }
 
 // Tag + n Tage (n darf negativ sein)
