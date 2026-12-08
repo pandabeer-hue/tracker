@@ -243,14 +243,15 @@ export const ERLEDIGT_SICHTBAR_STUNDEN = 24;
 
 // Wo ein Todo angezeigt wird: 'wichtig', 'liste' oder null (gar nicht mehr).
 // - Wiederkehrende verschwinden sofort nach dem Abhaken.
-// - Einmalige bleiben nach dem Abhaken 24 Stunden durchgestrichen an ihrem Platz:
-//   unter „Wichtig“, wenn sie beim Abhaken schon überfällig waren, sonst in der normalen Liste.
+// - Einmalige bleiben nach dem Abhaken 24 Stunden durchgestrichen stehen:
+//   unter „Wichtig“, wenn sie beim Abhaken schon überfällig waren UND dort noch etwas offen ist,
+//   sonst in der normalen Liste. (Ist unter „Wichtig“ alles erledigt, verschwindet der Kasten.)
 export function todoPlatz(todo) {
   if (!todo.erledigt_am) return istUeberfaellig(todo) ? 'wichtig' : 'liste';
   if (todo.serie_id) return null;
   const erledigt = new Date(todo.erledigt_am);
   if (Date.now() - erledigt.getTime() >= ERLEDIGT_SICHTBAR_STUNDEN * 3600 * 1000) return null;
-  return vorbeiZu(todo, erledigt) ? 'wichtig' : 'liste';
+  return vorbeiZu(todo, erledigt) && d.todos.some(istUeberfaellig) ? 'wichtig' : 'liste';
 }
 
 // Sortierung nach Datum, dann Uhrzeit (ohne Uhrzeit zuletzt am Tag)
