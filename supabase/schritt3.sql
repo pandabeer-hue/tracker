@@ -74,3 +74,12 @@ create policy "nur eigene Zeilen" on habits         for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "nur eigene Zeilen" on habit_haken    for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- ---------------------------------------------------------
+-- Rechte: Angemeldete Nutzer dürfen die Tabellen über die App benutzen
+-- (bei neuen Supabase-Projekten nötig; RLS oben schränkt auf eigene Zeilen ein)
+-- ---------------------------------------------------------
+grant select, insert, update, delete on table
+  public.routinen, public.routine_punkte, public.routine_haken,
+  public.habits, public.habit_haken
+to authenticated;

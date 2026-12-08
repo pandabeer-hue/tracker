@@ -2,6 +2,7 @@
 import { supabase, istEingerichtet } from './supabase.js';
 import { ladeAlles, zeichneAlles } from './daten.js';
 import { pruefeNeuenTag } from './heute.js';
+import { esc } from './hilfen.js';
 import './verwalten.js';
 
 const $ = (id) => document.getElementById(id);
@@ -60,6 +61,7 @@ async function ersterStart() {
         <p>Die Daten konnten nicht geladen werden.</p>
         <p class="gedaempft">Wurde das SQL aus <code>supabase/schritt3.sql</code> in Supabase ausgeführt?
         Sonst bitte Internetverbindung prüfen und die App neu öffnen.</p>
+        <p class="klein gedaempft">Fehler: ${esc(fehler.message || fehler)}${fehler.code ? ' (' + esc(fehler.code) + ')' : ''}</p>
       </div>`;
   }
 }
