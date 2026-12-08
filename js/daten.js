@@ -226,12 +226,32 @@ function kurzeUhrzeit(zeile) {
   return { ...zeile, uhrzeit: zeile.uhrzeit ? zeile.uhrzeit.slice(0, 5) : null };
 }
 
-// Überfällig: nicht erledigt und Tag vorbei – oder heute, aber Uhrzeit schon vorbei
+// War das Todo zu diesem Zeitpunkt schon fällig vorbei? (Tag vorbei – oder am Tag, aber Uhrzeit vorbei)
+function vorbeiZu(todo, zeitpunkt) {
+  const tag = heute(zeitpunkt);
+  if (todo.faellig_am < tag) return true;
+  return todo.faellig_am === tag && Boolean(todo.uhrzeit) && todo.uhrzeit <= jetztUhrzeit(zeitpunkt);
+}
+
+// Überfällig: nicht erledigt und Fälligkeit vorbei
 export function istUeberfaellig(todo) {
-  if (todo.erledigt_am) return false;
-  const h = heute();
-  if (todo.faellig_am < h) return true;
-  return todo.faellig_am === h && Boolean(todo.uhrzeit) && todo.uhrzeit <= jetztUhrzeit();
+  return !todo.erledigt_am && vorbeiZu(todo, new Date());
+}
+
+// Wie lange abgehakte einmalige Todos noch durchgestrichen stehen bleiben
+export const ERLEDIGT_SICHTBAR_STUNDEN = 24;
+
+// Wo ein Todo angezeigt wird: 'wichtig', 'liste' oder null (gar nicht mehr).
+// - Wiederkehrende verschwinden sofort nach dem Abhaken.
+// - Einmalige bleiben nach dem Abhaken 24 Stunden durchgestrichen stehen:
+//   unter „Wichtig“, wenn sie beim Abhaken schon überfällig waren UND dort noch etwas offen ist,
+//   sonst in der normalen Liste. (Ist unter „Wichtig“ alles erledigt, verschwindet der Kasten.)
+export function todoPlatz(todo) {
+  if (!todo.erledigt_am) return istUeberfaellig(todo) ? 'wichtig' : 'liste';
+  if (todo.serie_id) return null;
+  const erledigt = new Date(todo.erledigt_am);
+  if (Date.now() - erledigt.getTime() >= ERLEDIGT_SICHTBAR_STUNDEN * 3600 * 1000) return null;
+  return vorbeiZu(todo, erledigt) && d.todos.some(istUeberfaellig) ? 'wichtig' : 'liste';
 }
 
 // Sortierung nach Datum, dann Uhrzeit (ohne Uhrzeit zuletzt am Tag)
