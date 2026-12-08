@@ -23,6 +23,33 @@
 </head>
 <body>
 
+  <!-- Notfall-Hinweis: erscheint statt eines weißen Bildschirms, wenn die App nicht startet -->
+  <div id="startfehler" class="anmeldung" hidden>
+    <div class="karte">
+      <p><strong>Die App konnte nicht starten.</strong></p>
+      <p class="gedaempft">Bitte schließe die App und öffne sie neu. Wenn das nicht hilft, schick Claude diesen Text:</p>
+      <p id="startfehler-text" class="klein"></p>
+      <button type="button" class="knopf-haupt" onclick="location.reload()">Neu laden</button>
+    </div>
+  </div>
+  <script>
+    // Zeigt den Fehler nur, solange noch kein Bildschirm der App sichtbar ist
+    function zeigeStartfehler(text) {
+      var sichtbar = ['anmeldung', 'app', 'nicht-eingerichtet'].some(function (id) {
+        var el = document.getElementById(id);
+        return el && !el.hidden;
+      });
+      if (sichtbar) return;
+      document.getElementById('startfehler-text').textContent = text;
+      document.getElementById('startfehler').hidden = false;
+    }
+    window.addEventListener('error', function (e) { zeigeStartfehler(e.message || 'Unbekannter Fehler'); });
+    window.addEventListener('unhandledrejection', function (e) {
+      zeigeStartfehler(String((e.reason && e.reason.message) || e.reason));
+    });
+    setTimeout(function () { zeigeStartfehler('Zeitüberschreitung beim Start (keine Verbindung?)'); }, 10000);
+  </script>
+
   <!-- Anmeldung (sichtbar, solange niemand angemeldet ist) -->
   <main id="anmeldung" class="anmeldung" hidden>
     <h1>Tracker</h1>
@@ -138,6 +165,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js" onerror="zeigeStartfehler('Programmdatei konnte nicht geladen werden')"></script>
 </body>
 </html>
