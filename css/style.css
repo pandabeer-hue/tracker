@@ -1,0 +1,178 @@
+/* ==========================================================
+   DESIGN-VARIABLEN – alle Farben, Schriften und Abstände
+   stehen nur hier. Für ein anderes Design (z. B. dunkel)
+   reicht es, diese Werte zu ändern.
+   ========================================================== */
+:root {
+  /* Farben */
+  --farbe-hintergrund: #F5F6F8;
+  --farbe-karte: #FFFFFF;
+  --farbe-rand: #E7E9EE;
+  --farbe-text: #16181D;
+  --farbe-text-gedaempft: #646B78;
+  --farbe-akzent: #0B7A5F;
+  --farbe-akzent-text: #FFFFFF;
+  --farbe-fehler: #D93636;
+
+  /* Habit-Farben (Vorschläge) */
+  --habit-1: #12A37F;
+  --habit-2: #6E62E5;
+  --habit-3: #F08A24;
+  --habit-4: #E0457B;
+
+  /* Schrift */
+  --schrift: "Inter", system-ui, -apple-system, sans-serif;
+  --schrift-klein: 13px;
+  --schrift-normal: 16px;
+  --schrift-titel: 28px;
+
+  /* Abstände und Formen */
+  --abstand-s: 8px;
+  --abstand-m: 16px;
+  --abstand-l: 24px;
+  --radius: 16px;
+  --rand-breite: 1px;
+  --touch: 44px;          /* Mindestgröße für Touch-Flächen */
+  --leiste-hoehe: 64px;
+}
+
+/* ===== Grundlagen ===== */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--farbe-hintergrund);
+  color: var(--farbe-text);
+  font-family: var(--schrift);
+  font-size: var(--schrift-normal);
+  -webkit-text-size-adjust: 100%;
+}
+
+[hidden] { display: none !important; }
+
+h1 {
+  font-size: var(--schrift-titel);
+  font-weight: 700;
+  margin: 0 0 var(--abstand-s);
+}
+
+p { margin: 0 0 var(--abstand-s); }
+p:last-child { margin-bottom: 0; }
+
+.gedaempft { color: var(--farbe-text-gedaempft); }
+.fehler { color: var(--farbe-fehler); min-height: 1.2em; }
+
+/* ===== Karten ===== */
+.karte {
+  background: var(--farbe-karte);
+  border: var(--rand-breite) solid var(--farbe-rand);
+  border-radius: var(--radius);
+  padding: var(--abstand-m);
+  margin-bottom: var(--abstand-m);
+}
+
+/* ===== Seiten (ein Bereich pro Reiter) ===== */
+.seite {
+  /* Platz oben für die Statusleiste, unten für die Reiter-Leiste */
+  padding: calc(env(safe-area-inset-top) + var(--abstand-l)) var(--abstand-m)
+           calc(var(--leiste-hoehe) + env(safe-area-inset-bottom) + var(--abstand-l));
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* ===== Leiste unten ===== */
+.leiste {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  background: var(--farbe-karte);
+  border-top: var(--rand-breite) solid var(--farbe-rand);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.reiter {
+  flex: 1;
+  min-height: var(--leiste-hoehe);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--farbe-text-gedaempft);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.reiter svg {
+  width: 24px; height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.reiter[aria-current="page"] { color: var(--farbe-akzent); }
+
+/* ===== Anmeldung ===== */
+.anmeldung {
+  padding: calc(env(safe-area-inset-top) + 15vh) var(--abstand-m) var(--abstand-l);
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.anmeldung h1 { text-align: center; margin-bottom: var(--abstand-l); }
+
+label {
+  display: block;
+  font-size: var(--schrift-klein);
+  font-weight: 600;
+  color: var(--farbe-text-gedaempft);
+  margin-bottom: 4px;
+}
+
+input {
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0 12px;
+  margin-bottom: var(--abstand-m);
+  border: var(--rand-breite) solid var(--farbe-rand);
+  border-radius: 10px;
+  background: var(--farbe-hintergrund);
+  color: var(--farbe-text);
+  font: inherit;
+  font-size: 16px; /* verhindert Zoom beim Tippen auf dem iPhone */
+}
+
+input:focus { outline: 2px solid var(--farbe-akzent); outline-offset: 1px; }
+
+/* ===== Knöpfe ===== */
+.knopf-haupt, .knopf-zweit {
+  width: 100%;
+  min-height: var(--touch);
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.knopf-haupt {
+  border: none;
+  background: var(--farbe-akzent);
+  color: var(--farbe-akzent-text);
+  margin-bottom: var(--abstand-s);
+}
+
+.knopf-haupt:disabled { opacity: 0.6; }
+
+.knopf-zweit {
+  margin-top: var(--abstand-m);
+  border: var(--rand-breite) solid var(--farbe-rand);
+  background: var(--farbe-karte);
+  color: var(--farbe-fehler);
+}
