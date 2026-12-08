@@ -1,0 +1,11 @@
+# Lokale Dateien mit Schlüsseln – niemals hochladen
+.env
+.env.*
+*.local
+secrets/
+supabase/.temp/
+supabase/.env
+
+# Systemdateien
+.DS_Store
+Thumbs.db
