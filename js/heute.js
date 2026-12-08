@@ -1,10 +1,11 @@
-// Bildschirm „Heute“: 7-Tage-Leiste, Routinen und Habits zum Abhaken
+// Bildschirm „Heute“: Wichtig, 7-Tage-Leiste, Routinen, Habits und Todos des Tages
 import {
   d, aktion, beiAenderung, punkteVon, punktErledigt, routineAnteil,
   habitErledigt, habitArt, serie, wochenAnzahl, schaltePunkt, setzeHabit,
 } from './daten.js';
 import { heute, plusTage, wochenStart, format, esc } from './hilfen.js';
 import { abgestufteFarbe } from './farben.js';
+import { wichtigKarte, tagesTodos } from './todos.js';
 
 const el = document.getElementById('heute-inhalt');
 
@@ -30,7 +31,8 @@ export function waehleTag(tag) {
 function zeichne() {
   const istHeute = gewaehlt === heute();
   el.innerHTML = `
-    <p class="gedaempft">${format(gewaehlt, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+    <p class="gedaempft">${format(heute(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+    ${wichtigKarte()}
     ${tageLeiste()}
     ${istHeute ? '' : `
       <div class="hinweis-nachtragen">
@@ -42,7 +44,7 @@ function zeichne() {
     <h2>Habits</h2>
     ${habitListe()}
     <h2>Todos</h2>
-    <div class="karte"><p class="gedaempft">Todos kommen in Schritt 5.</p></div>
+    ${tagesTodos(gewaehlt)}
   `;
 }
 

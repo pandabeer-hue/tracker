@@ -88,7 +88,7 @@
 
     <section id="todos" class="seite" aria-labelledby="titel-todos" hidden>
       <h1 id="titel-todos">Todos</h1>
-      <div class="karte"><p class="gedaempft">Todos kommen in Schritt 5.</p></div>
+      <div id="todos-inhalt"><p class="gedaempft">Lädt …</p></div>
     </section>
 
     <section id="einstellungen" class="seite" aria-labelledby="titel-einstellungen" hidden>
@@ -162,6 +162,41 @@
       <button type="submit" class="knopf-haupt">Speichern</button>
       <button type="button" id="habit-abbrechen" class="knopf-zweit neutral">Abbrechen</button>
       <button type="button" id="habit-loeschen" class="knopf-zweit">Habit löschen</button>
+    </form>
+  </dialog>
+
+  <!-- Fenster: Todo anlegen oder bearbeiten -->
+  <dialog id="todo-dialog" class="dialog" aria-labelledby="todo-ueberschrift">
+    <form id="todo-form" class="dialog-innen">
+      <h2 id="todo-ueberschrift">Todo</h2>
+
+      <label for="todo-titel">Titel</label>
+      <input id="todo-titel" type="text" required>
+
+      <div class="zwei-spalten">
+        <div>
+          <label for="todo-datum" id="todo-datum-label">Datum</label>
+          <input id="todo-datum" type="date" required>
+        </div>
+        <div>
+          <label for="todo-uhrzeit">Uhrzeit (optional)</label>
+          <input id="todo-uhrzeit" type="time">
+        </div>
+      </div>
+
+      <div id="todo-wiederholung-feld">
+        <label for="todo-wiederholung">Wiederholung</label>
+        <select id="todo-wiederholung">
+          <option value="">Keine</option>
+          <option value="woche">Jede Woche</option>
+        </select>
+      </div>
+
+      <p id="todo-hinweis" class="klein gedaempft" hidden></p>
+
+      <button type="submit" class="knopf-haupt">Speichern</button>
+      <button type="button" id="todo-abbrechen" class="knopf-zweit neutral">Abbrechen</button>
+      <button type="button" id="todo-loeschen" class="knopf-zweit">Todo löschen</button>
     </form>
   </dialog>
 

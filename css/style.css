@@ -13,6 +13,8 @@
   --farbe-akzent: #0B7A5F;
   --farbe-akzent-text: #FFFFFF;
   --farbe-fehler: #D93636;
+  --farbe-wichtig: #D93636;        /* roter Kasten „Wichtig“ */
+  --farbe-wichtig-hell: #FDEDED;
   --farbe-leer: #ECEEF2;      /* leere Kästchen im Raster */
 
   /* Habit-Farben (Vorschläge) */
@@ -149,7 +151,7 @@ label {
 }
 
 /* Textfelder (nicht Kästchen, Auswahlpunkte oder Farbwähler) */
-input:not([type="checkbox"], [type="radio"], [type="color"]) {
+input:not([type="checkbox"], [type="radio"], [type="color"]), select {
   width: 100%;
   min-height: var(--touch);
   padding: 0 12px;
@@ -521,3 +523,44 @@ input.zahl-feld { width: 64px; margin: 0; text-align: center; }
   min-height: var(--touch);
   align-items: center;
 }
+
+/* ===== Todos ===== */
+.todo-zeile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.todo-text {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border: none;
+  background: none;
+  color: var(--farbe-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.todo-zeile.erledigt .todo-text > span:first-child {
+  text-decoration: line-through;
+  color: var(--farbe-text-gedaempft);
+}
+
+/* Roter Kasten „Wichtig“ */
+.wichtig {
+  background: var(--farbe-wichtig-hell);
+  border-color: var(--farbe-wichtig);
+  --farbe: var(--farbe-wichtig); /* Kästchen in Rot */
+}
+.wichtig-titel { margin: 0 0 var(--abstand-s); color: var(--farbe-wichtig); }
+.wichtig .liste li + li { border-top-color: color-mix(in srgb, var(--farbe-wichtig) 25%, transparent); }
+.wichtig .gedaempft { color: var(--farbe-wichtig); }
+
+#todos-inhalt > .knopf-haupt { margin-bottom: var(--abstand-m); }
+
+.zwei-spalten { display: flex; gap: var(--abstand-s); }
+.zwei-spalten > div { flex: 1; min-width: 0; }
