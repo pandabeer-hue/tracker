@@ -1,0 +1,202 @@
+// Todos: Reiter „Todos“, Kasten „Wichtig“ und Tages-Todos auf „Heute“
+import {
+  d, aktion, beiAenderung, istUeberfaellig, nachFaelligkeit, naechstesVorkommen,
+  neuesTodo, aendereTodo, schalteTodo, loescheTodo, speichereSerie, loescheSerie,
+} from './daten.js';
+import { heute, plusTage, wochenStart, format, kurzDatum, esc } from './hilfen.js';
+
+const el = document.getElementById('todos-inhalt');
+
+// ---------- Bausteine (auch für „Heute“) ----------
+
+// Eine Todo-Zeile: Kästchen zum Abhaken + Text (antippen = bearbeiten)
+function todoZeile(t, info) {
+  return `
+    <li class="todo-zeile ${t.erledigt_am ? 'erledigt' : ''}">
+      <input type="checkbox" class="haken" data-todo-haken="${t.id}" ${t.erledigt_am ? 'checked' : ''}
+        aria-label="Erledigt: ${esc(t.titel)}">
+      <button type="button" class="todo-text" data-todo-bearbeiten="${t.id}">
+        <span>${esc(t.titel)}</span>
+        ${info ? `<span class="klein gedaempft">${info}</span>` : ''}
+      </button>
+    </li>`;
+}
+
+// „Heute“, „Morgen“ oder „Do, 10.12.“, dazu Uhrzeit und ↻ bei wiederkehrenden
+function wann(t) {
+  let text = t.faellig_am === heute() ? 'Heute'
+    : t.faellig_am === plusTage(heute(), 1) ? 'Morgen'
+      : kurzDatum(t.faellig_am);
+  if (t.uhrzeit) text += ' · ' + t.uhrzeit;
+  if (t.serie_id) text = '↻ ' + text;
+  return text;
+}
+
+// Roter Kasten „Wichtig“: alle überfälligen Todos, älteste oben. Leer → nichts anzeigen.
+export function wichtigKarte() {
+  const liste = d.todos.filter(istUeberfaellig).sort(nachFaelligkeit);
+  if (liste.length === 0) return '';
+  return `
+    <section class="karte wichtig" aria-label="Wichtig">
+      <h2 class="wichtig-titel">Wichtig</h2>
+      <ul class="liste">${liste.map((t) =>
+        todoZeile(t, `seit ${kurzDatum(t.faellig_am)}${t.uhrzeit ? ' ' + t.uhrzeit : ''}`)).join('')}
+      </ul>
+    </section>`;
+}
+
+// Todos eines Tages für „Heute“ (Überfällige stehen stattdessen unter „Wichtig“)
+export function tagesTodos(tag) {
+  const liste = d.todos.filter((t) => t.faellig_am === tag && !istUeberfaellig(t)).sort(nachFaelligkeit);
+  const istHeute = tag === heute();
+  return `
+    <div class="karte">
+      ${liste.length
+        ? `<ul class="liste">${liste.map((t) => todoZeile(t, [t.serie_id ? '↻' : '', t.uhrzeit || ''].filter(Boolean).join(' '))).join('')}</ul>`
+        : `<p class="gedaempft">${istHeute ? 'Keine Todos für heute.' : 'Keine Todos an diesem Tag.'}</p>`}
+      ${istHeute ? `
+        <form class="neu-zeile" data-todo-schnell="${tag}">
+          <input type="text" placeholder="Neues Todo für heute" aria-label="Neues Todo für heute" required>
+          <button type="submit" class="knopf-klein">Hinzufügen</button>
+        </form>` : ''}
+    </div>`;
+}
+
+// ---------- Reiter „Todos“ ----------
+function zeichne() {
+  const sonntag = plusTage(wochenStart(heute()), 6);
+  const offenOderHeute = d.todos.filter((t) => !istUeberfaellig(t)).sort(nachFaelligkeit);
+  const dieseWoche = offenOderHeute.filter((t) => t.faellig_am >= heute() && t.faellig_am <= sonntag);
+  const spaeter = offenOderHeute.filter((t) => t.faellig_am > sonntag && !t.erledigt_am);
+
+  el.innerHTML = `
+    <button type="button" class="knopf-haupt" data-todo-neu>Todo hinzufügen</button>
+    ${wichtigKarte()}
+    <h2>Diese Woche</h2>
+    <div class="karte">${dieseWoche.length
+      ? `<ul class="liste">${dieseWoche.map((t) => todoZeile(t, wann(t))).join('')}</ul>`
+      : '<p class="gedaempft">Nichts mehr geplant.</p>'}</div>
+    <h2>Später</h2>
+    <div class="karte">${spaeter.length
+      ? `<ul class="liste">${spaeter.map((t) => todoZeile(t, wann(t))).join('')}</ul>`
+      : '<p class="gedaempft">Nichts geplant.</p>'}</div>
+    <h2>Wiederkehrend</h2>
+    <div class="karte">${d.serien.length
+      ? `<ul class="liste">${d.serien.map((s) => `
+          <li><button type="button" class="zeile-knopf" data-serie-bearbeiten="${s.id}">
+            <span class="habit-text">
+              <span>${esc(s.titel)}</span>
+              <span class="klein gedaempft">${serienText(s)}</span>
+            </span>
+            <span class="gedaempft klein">Bearbeiten</span>
+          </button></li>`).join('')}</ul>`
+      : '<p class="gedaempft">Noch keine. Lege ein Todo mit Wiederholung an.</p>'}</div>
+  `;
+}
+
+function serienText(s) {
+  let text = s.wiederholung === 'monat' ? `jeden Monat am ${Number(s.start_am.slice(8))}.`
+    : s.wiederholung === 'jahr' ? `jedes Jahr am ${format(s.start_am, { day: 'numeric', month: 'numeric' })}`
+      : `jeden ${format(s.start_am, { weekday: 'long' })}`;
+  if (s.uhrzeit) text += ` · ${s.uhrzeit}`;
+  const naechstes = naechstesVorkommen(s);
+  if (naechstes) text += ` · nächstes Mal ${kurzDatum(naechstes)}`;
+  return text;
+}
+
+// ---------- Bedienung (gilt auf „Heute“ und im Reiter „Todos“) ----------
+document.addEventListener('change', (e) => {
+  const id = e.target.dataset.todoHaken;
+  if (id) aktion(() => schalteTodo(id));
+});
+
+document.addEventListener('click', (e) => {
+  const k = e.target.closest('button');
+  if (!k) return;
+  if (k.dataset.todoBearbeiten) oeffneDialog('todo', d.todos.find((t) => t.id === k.dataset.todoBearbeiten));
+  if (k.dataset.serieBearbeiten) oeffneDialog('serie', d.serien.find((s) => s.id === k.dataset.serieBearbeiten));
+  if (k.dataset.todoNeu !== undefined) oeffneDialog('neu', null);
+});
+
+// Schnelles Anlegen auf „Heute“
+document.addEventListener('submit', async (e) => {
+  const tag = e.target.dataset.todoSchnell;
+  if (!tag) return;
+  e.preventDefault();
+  const feld = e.target.querySelector('input');
+  const titel = feld.value.trim();
+  if (!titel) return;
+  feld.value = '';
+  await aktion(() => neuesTodo({ titel, faellig_am: tag }));
+  document.querySelector('[data-todo-schnell] input')?.focus(); // gleich das nächste eintippen
+});
+
+// ---------- Fenster zum Anlegen/Bearbeiten ----------
+const $ = (id) => document.getElementById(id);
+const dialog = $('todo-dialog');
+let modus = 'neu';   // 'neu', 'todo' (einzelnes Todo/Vorkommen) oder 'serie'
+let bearbeitet = null;
+
+function oeffneDialog(neuerModus, eintrag) {
+  modus = neuerModus;
+  bearbeitet = eintrag;
+  $('todo-ueberschrift').textContent =
+    modus === 'neu' ? 'Neues Todo' : modus === 'serie' ? 'Wiederkehrendes Todo' : 'Todo bearbeiten';
+  $('todo-titel').value = eintrag ? eintrag.titel : '';
+  $('todo-datum').value = eintrag ? (modus === 'serie' ? eintrag.start_am : eintrag.faellig_am) : heute();
+  $('todo-uhrzeit').value = eintrag?.uhrzeit || '';
+  $('todo-wiederholung').value = '';
+  $('todo-wiederholung-feld').hidden = modus !== 'neu';
+  $('todo-loeschen').hidden = modus === 'neu';
+  $('todo-loeschen').textContent = modus === 'serie' ? 'Wiederkehrendes Todo löschen' : 'Todo löschen';
+  aktualisiereTexte();
+  dialog.showModal();
+}
+
+// Beschriftung und Hinweis passend zum Modus
+function aktualisiereTexte() {
+  const wiederkehrend = modus === 'serie' || $('todo-wiederholung').value;
+  $('todo-datum-label').textContent = wiederkehrend ? 'Erstes Mal am' : 'Datum';
+  let hinweis = '';
+  if (wiederkehrend) hinweis = 'Wiederholt sich jede Woche am gleichen Wochentag. Ist die Uhrzeit vorbei, landet es unter „Wichtig“.';
+  if (modus === 'serie') hinweis += ' Änderungen gelten ab heute; erledigte und verpasste bleiben, wie sie sind.';
+  if (modus === 'todo' && bearbeitet.serie_id) hinweis = 'Gehört zu einem wiederkehrenden Todo. Änderungen gelten nur für dieses eine Mal.';
+  $('todo-hinweis').textContent = hinweis;
+  $('todo-hinweis').hidden = !hinweis;
+}
+$('todo-wiederholung').addEventListener('change', aktualisiereTexte);
+
+$('todo-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const titel = $('todo-titel').value.trim();
+  const datum = $('todo-datum').value;
+  const uhrzeit = $('todo-uhrzeit').value || null;
+  if (!titel || !datum) return;
+  dialog.close();
+
+  if (modus === 'serie') {
+    aktion(() => speichereSerie(bearbeitet.id, { titel, start_am: datum, uhrzeit }));
+  } else if (modus === 'todo') {
+    aktion(() => aendereTodo(bearbeitet.id, { titel, faellig_am: datum, uhrzeit }));
+  } else if ($('todo-wiederholung').value) {
+    aktion(() => speichereSerie(null, { titel, start_am: datum, uhrzeit, wiederholung: $('todo-wiederholung').value }));
+  } else {
+    aktion(() => neuesTodo({ titel, faellig_am: datum, uhrzeit }));
+  }
+});
+
+$('todo-abbrechen').addEventListener('click', () => dialog.close());
+
+$('todo-loeschen').addEventListener('click', () => {
+  if (modus === 'serie') {
+    if (!confirm(`„${bearbeitet.titel}“ löschen? Alle Vorkommen werden gelöscht, auch verpasste unter „Wichtig“.`)) return;
+    dialog.close();
+    aktion(() => loescheSerie(bearbeitet.id));
+  } else {
+    if (!confirm(`„${bearbeitet.titel}“ löschen?`)) return;
+    dialog.close();
+    aktion(() => loescheTodo(bearbeitet.id));
+  }
+});
+
+beiAenderung(zeichne);

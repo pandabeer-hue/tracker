@@ -5,6 +5,7 @@ import { pruefeNeuenTag } from './heute.js';
 import { esc } from './hilfen.js';
 import './verwalten.js';
 import './kalender.js';
+import './todos.js';
 import { zeigeReiter } from './reiter.js';
 
 const $ = (id) => document.getElementById(id);
@@ -57,6 +58,15 @@ document.addEventListener('visibilitychange', () => {
     ladeAlles().then(zeichneAlles).catch(() => {}); // ohne Internet: einfach alte Daten behalten
   }
 });
+
+// Jede Minute neu zeichnen, damit verpasste Todos rechtzeitig unter „Wichtig“ erscheinen
+// (nicht während du gerade etwas eintippst)
+setInterval(() => {
+  if (nutzerId && !document.activeElement?.matches('input, select, textarea')) {
+    pruefeNeuenTag();
+    zeichneAlles();
+  }
+}, 60000);
 
 // ---------- Anmelden ----------
 $('login-form').addEventListener('submit', async (e) => {

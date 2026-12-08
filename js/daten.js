@@ -1,7 +1,7 @@
-// Lädt und speichert Routinen und Habits in Supabase.
+// Lädt und speichert Routinen, Habits und Todos in Supabase.
 // Alle Daten liegen zusätzlich im Speicher (Objekt "d"), damit die App schnell reagiert.
 import { supabase } from './supabase.js';
-import { heute, plusTage, wochenStart, cssVar } from './hilfen.js';
+import { heute, plusTage, plusMonate, wochenStart, jetztUhrzeit, cssVar } from './hilfen.js';
 
 export const d = {
   routinen: [],
@@ -9,6 +9,8 @@ export const d = {
   habits: [],
   routineHaken: new Set(), // Einträge "punktId|tag"
   habitHaken: new Map(),   // "habitId|tag" → gewählte Art (oder '')
+  todos: [],
+  serien: [],              // wiederkehrende Todos
 };
 
 // ---------- Neu zeichnen nach Änderungen ----------
@@ -51,9 +53,10 @@ const nachReihenfolge = (a, b) => a.reihenfolge - b.reihenfolge || a.erstellt_am
 
 // ---------- Laden ----------
 export async function ladeAlles() {
-  const [routinen, punkte, habits, rHaken, hHaken] = await Promise.all([
+  const [routinen, punkte, habits, rHaken, hHaken, todos, serien] = await Promise.all([
     alleZeilen('routinen'), alleZeilen('routine_punkte'), alleZeilen('habits'),
     alleZeilen('routine_haken'), alleZeilen('habit_haken'),
+    alleZeilen('todos'), alleZeilen('todo_serien'),
   ]);
 
   // Beim allerersten Start: Morgen- und Abendroutine sowie Sport anlegen
@@ -67,6 +70,9 @@ export async function ladeAlles() {
   d.habits = habits.sort(nachReihenfolge);
   d.routineHaken = new Set(rHaken.map((h) => h.punkt_id + '|' + h.tag));
   d.habitHaken = new Map(hHaken.map((h) => [h.habit_id + '|' + h.tag, h.art || '']));
+  d.todos = todos.map(kurzeUhrzeit);
+  d.serien = serien.map(kurzeUhrzeit);
+  await erzeugeVorkommen(); // fehlende Vorkommen wiederkehrender Todos anlegen
 }
 
 async function legeStartwerteAn() {
@@ -209,4 +215,125 @@ export async function loescheHabit(id) {
   d.habits = d.habits.filter((h) => h.id !== id);
   for (const s of d.habitHaken.keys()) if (s.startsWith(id + '|')) d.habitHaken.delete(s);
   pruefe(await supabase.from('habits').delete().eq('id', id));
+}
+
+// =========================================================
+// Todos
+// =========================================================
+
+// Datenbank liefert Uhrzeiten als '10:00:00' → auf '10:00' kürzen
+function kurzeUhrzeit(zeile) {
+  return { ...zeile, uhrzeit: zeile.uhrzeit ? zeile.uhrzeit.slice(0, 5) : null };
+}
+
+// Überfällig: nicht erledigt und Tag vorbei – oder heute, aber Uhrzeit schon vorbei
+export function istUeberfaellig(todo) {
+  if (todo.erledigt_am) return false;
+  const h = heute();
+  if (todo.faellig_am < h) return true;
+  return todo.faellig_am === h && Boolean(todo.uhrzeit) && todo.uhrzeit <= jetztUhrzeit();
+}
+
+// Sortierung nach Datum, dann Uhrzeit (ohne Uhrzeit zuletzt am Tag)
+export const nachFaelligkeit = (a, b) =>
+  a.faellig_am.localeCompare(b.faellig_am) || (a.uhrzeit || '99').localeCompare(b.uhrzeit || '99');
+
+// ---------- Wiederkehrende Todos: Vorkommen berechnen ----------
+// n-tes Vorkommen einer Serie (0 = erstes)
+function nTesVorkommen(serie, n) {
+  if (serie.wiederholung === 'monat') return plusMonate(serie.start_am, n);
+  if (serie.wiederholung === 'jahr') return plusMonate(serie.start_am, 12 * n);
+  return plusTage(serie.start_am, 7 * n); // wöchentlich
+}
+
+// Alle Vorkommen zwischen von und bis (jeweils einschließlich)
+function vorkommenZwischen(serie, von, bis) {
+  const liste = [];
+  for (let n = 0; n < 5000; n++) {
+    const tag = nTesVorkommen(serie, n);
+    if (tag > bis) break;
+    if (tag >= von) liste.push(tag);
+  }
+  return liste;
+}
+
+// Nächstes Vorkommen, das noch nicht verpasst ist (heute zählt, solange die Uhrzeit nicht vorbei ist)
+export function naechstesVorkommen(serie) {
+  for (let n = 0; n < 5000; n++) {
+    const tag = nTesVorkommen(serie, n);
+    if (tag > heute()) return tag;
+    if (tag === heute() && (!serie.uhrzeit || serie.uhrzeit > jetztUhrzeit())) return tag;
+  }
+  return null;
+}
+
+// Legt alle fehlenden Vorkommen bis einschließlich zum nächsten anstehenden an.
+// Verpasste Vorkommen bleiben als eigene Aufgaben stehen (→ „Wichtig“).
+export async function erzeugeVorkommen() {
+  const neu = [];
+  const geaendert = [];
+  for (const s of d.serien) {
+    const ab = s.erzeugt_bis ? plusTage(s.erzeugt_bis, 1) : s.start_am;
+    const bis = naechstesVorkommen(s);
+    if (!bis || ab > bis) continue;
+    for (const tag of vorkommenZwischen(s, ab, bis)) {
+      neu.push({ serie_id: s.id, titel: s.titel, faellig_am: tag, uhrzeit: s.uhrzeit });
+    }
+    s.erzeugt_bis = bis;
+    geaendert.push(s);
+  }
+  if (neu.length) {
+    // ignoreDuplicates: falls iPhone und iPad gleichzeitig anlegen, gibt es trotzdem jedes nur einmal
+    const zeilen = pruefe(await supabase.from('todos')
+      .upsert(neu, { onConflict: 'serie_id,faellig_am', ignoreDuplicates: true }).select());
+    d.todos.push(...zeilen.map(kurzeUhrzeit));
+  }
+  await Promise.all(geaendert.map(async (s) =>
+    pruefe(await supabase.from('todo_serien').update({ erzeugt_bis: s.erzeugt_bis }).eq('id', s.id))));
+}
+
+// ---------- Todos ändern ----------
+export async function neuesTodo(felder) {
+  const neu = pruefe(await supabase.from('todos').insert(felder).select().single());
+  d.todos.push(kurzeUhrzeit(neu));
+}
+
+export async function aendereTodo(id, felder) {
+  Object.assign(d.todos.find((t) => t.id === id), felder);
+  pruefe(await supabase.from('todos').update(felder).eq('id', id));
+}
+
+export async function schalteTodo(id) {
+  const todo = d.todos.find((t) => t.id === id);
+  await aendereTodo(id, { erledigt_am: todo.erledigt_am ? null : new Date().toISOString() });
+}
+
+export async function loescheTodo(id) {
+  d.todos = d.todos.filter((t) => t.id !== id);
+  pruefe(await supabase.from('todos').delete().eq('id', id));
+}
+
+// Serie anlegen oder ändern. Beim Ändern werden offene Vorkommen ab heute neu angelegt,
+// damit neuer Titel, Tag oder Uhrzeit gelten. Erledigte und verpasste bleiben, wie sie sind.
+export async function speichereSerie(id, felder) {
+  if (id) {
+    const s = d.serien.find((x) => x.id === id);
+    Object.assign(s, felder, { erzeugt_bis: plusTage(heute(), -1) });
+    pruefe(await supabase.from('todo_serien').update({ ...felder, erzeugt_bis: s.erzeugt_bis }).eq('id', id));
+    const weg = d.todos.filter((t) => t.serie_id === id && !t.erledigt_am && t.faellig_am >= heute() && !istUeberfaellig(t));
+    d.todos = d.todos.filter((t) => !weg.includes(t));
+    if (weg.length) pruefe(await supabase.from('todos').delete().in('id', weg.map((t) => t.id)));
+  } else {
+    const neu = pruefe(await supabase.from('todo_serien')
+      .insert({ ...felder, erzeugt_bis: plusTage(felder.start_am, -1) }).select().single());
+    d.serien.push(kurzeUhrzeit(neu));
+  }
+  await erzeugeVorkommen();
+}
+
+// Serie löschen – mit allen ihren Vorkommen (auch den verpassten)
+export async function loescheSerie(id) {
+  d.serien = d.serien.filter((s) => s.id !== id);
+  d.todos = d.todos.filter((t) => t.serie_id !== id);
+  pruefe(await supabase.from('todo_serien').delete().eq('id', id));
 }

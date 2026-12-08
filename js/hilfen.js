@@ -6,6 +6,27 @@ export function heute(zeitpunkt = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(zeitpunkt);
 }
 
+// Aktuelle Uhrzeit in Berlin als 'HH:MM'
+export function jetztUhrzeit() {
+  return new Intl.DateTimeFormat('de-DE', {
+    timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date());
+}
+
+// Monate addieren; zu große Tage werden gekürzt (31.01. + 1 Monat → 28./29.02.)
+export function plusMonate(tag, n) {
+  const [j, m, t] = tag.split('-').map(Number);
+  const ziel = new Date(Date.UTC(j, m - 1 + n, 1, 12));
+  const tageImMonat = new Date(Date.UTC(ziel.getUTCFullYear(), ziel.getUTCMonth() + 1, 0, 12)).getUTCDate();
+  ziel.setUTCDate(Math.min(t, tageImMonat));
+  return ziel.toISOString().slice(0, 10);
+}
+
+// Kurzes Datum wie „Mo, 30.11.“
+export function kurzDatum(tag) {
+  return format(tag, { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.,', ',');
+}
+
 // Anzahl Tage von Tag a bis Tag b
 export function tageZwischen(a, b) {
   return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 86400000);
