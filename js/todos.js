@@ -1,6 +1,6 @@
 // Todos: Reiter „Todos“, Kasten „Wichtig“ und Tages-Todos auf „Heute“
 import {
-  d, aktion, beiAenderung, istUeberfaellig, nachFaelligkeit, naechstesVorkommen,
+  d, aktion, beiAenderung, todoPlatz, nachFaelligkeit, naechstesVorkommen,
   neuesTodo, aendereTodo, schalteTodo, loescheTodo, speichereSerie, loescheSerie,
 } from './daten.js';
 import { heute, plusTage, wochenStart, format, kurzDatum, esc } from './hilfen.js';
@@ -33,8 +33,9 @@ function wann(t) {
 }
 
 // Roter Kasten „Wichtig“: alle überfälligen Todos, älteste oben. Leer → nichts anzeigen.
+// (Gerade abgehakte bleiben noch 24 Stunden durchgestrichen stehen.)
 export function wichtigKarte() {
-  const liste = d.todos.filter(istUeberfaellig).sort(nachFaelligkeit);
+  const liste = d.todos.filter((t) => todoPlatz(t) === 'wichtig').sort(nachFaelligkeit);
   if (liste.length === 0) return '';
   return `
     <section class="karte wichtig" aria-label="Wichtig">
@@ -45,14 +46,18 @@ export function wichtigKarte() {
     </section>`;
 }
 
-// Todos eines Tages für „Heute“ (Überfällige stehen stattdessen unter „Wichtig“)
+// Todos eines Tages für „Heute“ (Überfällige stehen stattdessen unter „Wichtig“).
+// Heute erscheinen zusätzlich Todos früherer Tage, die noch durchgestrichen stehen bleiben.
 export function tagesTodos(tag) {
-  const liste = d.todos.filter((t) => t.faellig_am === tag && !istUeberfaellig(t)).sort(nachFaelligkeit);
   const istHeute = tag === heute();
+  const liste = d.todos.filter((t) => todoPlatz(t) === 'liste'
+    && (t.faellig_am === tag || (istHeute && t.erledigt_am && t.faellig_am < tag))).sort(nachFaelligkeit);
   return `
     <div class="karte">
       ${liste.length
-        ? `<ul class="liste">${liste.map((t) => todoZeile(t, [t.serie_id ? '↻' : '', t.uhrzeit || ''].filter(Boolean).join(' '))).join('')}</ul>`
+        ? `<ul class="liste">${liste.map((t) => todoZeile(t, [
+          t.serie_id ? '↻' : '', t.faellig_am !== tag ? kurzDatum(t.faellig_am) : '', t.uhrzeit || '',
+        ].filter(Boolean).join(' '))).join('')}</ul>`
         : `<p class="gedaempft">${istHeute ? 'Keine Todos für heute.' : 'Keine Todos an diesem Tag.'}</p>`}
       ${istHeute ? `
         <form class="neu-zeile" data-todo-schnell="${tag}">
@@ -65,9 +70,9 @@ export function tagesTodos(tag) {
 // ---------- Reiter „Todos“ ----------
 function zeichne() {
   const sonntag = plusTage(wochenStart(heute()), 6);
-  const offenOderHeute = d.todos.filter((t) => !istUeberfaellig(t)).sort(nachFaelligkeit);
-  const dieseWoche = offenOderHeute.filter((t) => t.faellig_am >= heute() && t.faellig_am <= sonntag);
-  const spaeter = offenOderHeute.filter((t) => t.faellig_am > sonntag && !t.erledigt_am);
+  const liste = d.todos.filter((t) => todoPlatz(t) === 'liste').sort(nachFaelligkeit);
+  const dieseWoche = liste.filter((t) => t.faellig_am <= sonntag);
+  const spaeter = liste.filter((t) => t.faellig_am > sonntag);
 
   el.innerHTML = `
     <button type="button" class="knopf-haupt" data-todo-neu>Todo hinzufügen</button>

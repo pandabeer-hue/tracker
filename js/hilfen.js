@@ -6,11 +6,11 @@ export function heute(zeitpunkt = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(zeitpunkt);
 }
 
-// Aktuelle Uhrzeit in Berlin als 'HH:MM'
-export function jetztUhrzeit() {
+// Aktuelle Uhrzeit (oder die eines Zeitpunkts) in Berlin als 'HH:MM'
+export function jetztUhrzeit(zeitpunkt = new Date()) {
   return new Intl.DateTimeFormat('de-DE', {
     timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).format(new Date());
+  }).format(zeitpunkt);
 }
 
 // Monate addieren; zu große Tage werden gekürzt (31.01. + 1 Monat → 28./29.02.)
