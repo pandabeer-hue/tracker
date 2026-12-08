@@ -112,6 +112,20 @@ export function wochenAnzahl(habit, tag) {
   return anzahl;
 }
 
+// Erster Tag, an dem die App genutzt wurde (frühestes Anlegen oder frühester Haken)
+export function nutzungsStart() {
+  let start = heute();
+  for (const x of [...d.routinen, ...d.habits]) {
+    const tag = heute(new Date(x.erstellt_am));
+    if (tag < start) start = tag;
+  }
+  for (const s of [...d.routineHaken, ...d.habitHaken.keys()]) {
+    const tag = s.split('|')[1];
+    if (tag < start) start = tag;
+  }
+  return start;
+}
+
 // ---------- Abhaken ----------
 export async function schaltePunkt(punktId, tag) {
   const schluessel = punktId + '|' + tag;

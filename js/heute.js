@@ -19,6 +19,13 @@ export function pruefeNeuenTag() {
   }
 }
 
+// Einen bestimmten Tag auf „Heute“ auswählen (z. B. aus dem Kalender)
+export function waehleTag(tag) {
+  gewaehlt = tag;
+  fensterEnde = plusTage(tag, 3) < heute() ? plusTage(tag, 3) : heute();
+  zeichne();
+}
+
 // ---------- Anzeige ----------
 function zeichne() {
   const istHeute = gewaehlt === heute();
@@ -67,7 +74,7 @@ function tageLeiste() {
 }
 
 // Ein farbiger Punkt pro (teilweise) erledigter Routine und pro erledigtem Habit
-function punkteFuerTag(tag) {
+export function punkteFuerTag(tag) {
   let html = '';
   for (const r of d.routinen) {
     const anteil = routineAnteil(r, tag);
