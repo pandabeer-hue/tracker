@@ -210,12 +210,36 @@
         </select>
       </div>
 
+      <div id="todo-punkte-feld">
+        <label for="todo-punkt-neu">Checkliste (optional)</label>
+        <ul id="todo-punkte" class="liste"></ul>
+        <div class="neu-zeile">
+          <input id="todo-punkt-neu" type="text" placeholder="Neuer Unterpunkt" enterkeyhint="enter">
+          <button type="button" id="todo-punkt-hinzu" class="knopf-klein">Hinzufügen</button>
+        </div>
+      </div>
+
       <p id="todo-hinweis" class="klein gedaempft" hidden></p>
 
       <button type="submit" class="knopf-haupt">Speichern</button>
       <button type="button" id="todo-abbrechen" class="knopf-zweit neutral">Abbrechen</button>
       <button type="button" id="todo-loeschen" class="knopf-zweit">Todo löschen</button>
     </form>
+  </dialog>
+
+  <!-- Fenster: eigene Liste (z. B. Einkaufen) -->
+  <dialog id="liste-dialog" class="dialog" aria-labelledby="liste-titel">
+    <div class="dialog-innen">
+      <h2 id="liste-titel" tabindex="-1" autofocus>Liste</h2>
+      <form id="liste-neu-form" class="neu-zeile">
+        <input id="liste-neu" type="text" placeholder="Neuer Eintrag" aria-label="Neuer Eintrag" enterkeyhint="enter" required>
+        <button type="submit" class="knopf-klein">Hinzufügen</button>
+      </form>
+      <div id="liste-inhalt"></div>
+      <button type="button" id="liste-fertig" class="knopf-haupt abstand-oben">Fertig</button>
+      <button type="button" id="liste-umbenennen" class="knopf-zweit neutral">Umbenennen</button>
+      <button type="button" id="liste-loeschen" class="knopf-zweit">Liste löschen</button>
+    </div>
   </dialog>
 
   <script type="module" src="js/app.js" onerror="zeigeStartfehler('Programmdatei konnte nicht geladen werden')"></script>

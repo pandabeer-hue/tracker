@@ -525,7 +525,7 @@ input.zahl-feld { width: 64px; margin: 0; text-align: center; }
 }
 
 /* ===== Todos ===== */
-.todo-zeile {
+.todo-haupt {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -561,6 +561,25 @@ input.zahl-feld { width: 64px; margin: 0; text-align: center; }
 .wichtig .gedaempft { color: var(--farbe-wichtig); }
 
 #todos-inhalt > .knopf-haupt { margin-bottom: var(--abstand-m); }
+
+/* Checkliste unter einem Todo (eingerückt unter den Text) */
+.unterpunkte { list-style: none; margin: 0 0 6px; padding: 0 0 0 36px; }
+.liste .unterpunkte li + li { border-top: none; }
+.unterpunkte .haken { width: 20px; height: 20px; }
+
+/* Abgehakte Unterpunkte und Listen-Einträge: durchgestrichen */
+.unterpunkte .erledigt span, .eintrag-zeile.erledigt label span {
+  text-decoration: line-through;
+  color: var(--farbe-text-gedaempft);
+}
+
+#todo-punkte-feld { margin-bottom: var(--abstand-m); }
+
+/* Fenster einer eigenen Liste */
+.eintrag-zeile { display: flex; align-items: center; gap: var(--abstand-s); }
+.eintrag-zeile label.zeile { flex: 1; min-width: 0; }
+#liste-inhalt { margin-top: var(--abstand-s); }
+.dialog h2:focus { outline: none; }
 
 .zwei-spalten { display: flex; gap: var(--abstand-s); }
 .zwei-spalten > div { flex: 1; min-width: 0; }
