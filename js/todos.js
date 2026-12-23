@@ -17,7 +17,8 @@ const el = document.getElementById('todos-inhalt');
 function todoZeile(t, info) {
   const punkte = punkteVonTodo(t.id);
   const fertig = punkte.filter((p) => p.erledigt).length;
-  const infoText = [punkte.length ? `☑ ${fertig}/${punkte.length}` : '', info].filter(Boolean).join(' · ');
+  const infoText = [punkte.length ? `☑ ${fertig}/${punkte.length}` : '', info, t.notiz ? '📝' : '']
+    .filter(Boolean).join(' · ');
   return `
     <li class="todo-zeile ${t.erledigt_am ? 'erledigt' : ''}">
       <div class="todo-haupt">
@@ -221,6 +222,7 @@ function oeffneDialog(neuerModus, eintrag) {
   entwurf = modus === 'todo' ? punkteVonTodo(eintrag.id).map((p) => ({ id: p.id, text: p.text })) : [];
   $('todo-punkt-neu').value = '';
   zeichneEntwurf();
+  $('todo-notiz').value = modus === 'todo' ? eintrag.notiz || '' : '';
   $('todo-loeschen').hidden = modus === 'neu';
   $('todo-loeschen').textContent = modus === 'serie' ? 'Wiederkehrendes Todo löschen' : 'Todo löschen';
   aktualisiereTexte();
@@ -232,7 +234,9 @@ function aktualisiereTexte() {
   $('todo-erinnerung-zeit').disabled = !$('todo-erinnerung').value;
   const wiederkehrend = modus === 'serie' || $('todo-wiederholung').value;
   $('todo-datum-label').textContent = wiederkehrend ? 'Erstes Mal am' : 'Datum';
-  $('todo-punkte-feld').hidden = Boolean(wiederkehrend); // Checklisten nur bei einzelnen Todos
+  // Checkliste und Notiz nur bei einzelnen Todos
+  $('todo-punkte-feld').hidden = Boolean(wiederkehrend);
+  $('todo-notiz-feld').hidden = Boolean(wiederkehrend);
   let hinweis = '';
   if (wiederkehrend) hinweis = 'Wiederholt sich jede Woche am gleichen Wochentag. Ist die Uhrzeit vorbei, landet es unter „Wichtig“.';
   if (modus === 'serie') hinweis += ' Änderungen gelten ab heute; erledigte und verpasste bleiben, wie sie sind.';
@@ -298,6 +302,7 @@ $('todo-form').addEventListener('submit', (e) => {
   const rest = $('todo-punkt-neu').value.trim();
   if (rest) entwurf.push({ text: rest });
   const punkte = entwurf.map((p) => ({ ...p, text: p.text.trim() })).filter((p) => p.text);
+  const notiz = $('todo-notiz').value.trim() || null;
 
   // Erinnerung: keine, am selben Tag oder am Vortag um eine Uhrzeit
   const auswahl = $('todo-erinnerung').value;
@@ -309,20 +314,20 @@ $('todo-form').addEventListener('submit', (e) => {
     aktion(() => speichereSerie(bearbeitet.id, { titel, start_am: datum, uhrzeit, ...erinnerung, erinnert_fuer: null }));
   } else if (modus === 'todo' && bearbeitet.serie_id) {
     aktion(() => Promise.all([
-      aendereTodo(bearbeitet.id, { titel, faellig_am: datum, uhrzeit }),
+      aendereTodo(bearbeitet.id, { titel, faellig_am: datum, uhrzeit, notiz }),
       speichereTodoPunkte(bearbeitet.id, punkte),
     ]));
   } else if (modus === 'todo') {
     // erinnert_am zurücksetzen, damit eine geänderte Erinnerung wieder verschickt wird
     aktion(() => Promise.all([
-      aendereTodo(bearbeitet.id, { titel, faellig_am: datum, uhrzeit, ...erinnerung, erinnert_am: null }),
+      aendereTodo(bearbeitet.id, { titel, faellig_am: datum, uhrzeit, notiz, ...erinnerung, erinnert_am: null }),
       speichereTodoPunkte(bearbeitet.id, punkte),
     ]));
   } else if ($('todo-wiederholung').value) {
     aktion(() => speichereSerie(null, { titel, start_am: datum, uhrzeit, wiederholung: $('todo-wiederholung').value, ...erinnerung }));
   } else {
     aktion(async () => {
-      const neu = await neuesTodo({ titel, faellig_am: datum, uhrzeit, ...erinnerung });
+      const neu = await neuesTodo({ titel, faellig_am: datum, uhrzeit, notiz, ...erinnerung });
       if (punkte.length) await speichereTodoPunkte(neu.id, punkte);
     });
   }

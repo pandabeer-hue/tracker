@@ -91,6 +91,7 @@ Getrennt von Routinen und Habits, nicht im Kalender.
   - Auf Heute als roter Kasten ganz oben, nur wenn nicht leer.
   - Im Reiter Todos ganz oben, darunter „Diese Woche“ und „Später“.
 - Checkliste in einem Todo (z. B. „Einkaufen“: Milch, Brot): Unterpunkte stehen unter dem Todo und werden dort abgehakt. Angelegt werden sie im Bearbeiten-Fenster. Das Todo selbst hake ich von Hand ab. Nur bei einzelnen Todos, nicht bei wiederkehrenden.
+- Notiz zu einem Todo (optional, mehrzeilig): wird im Bearbeiten-Fenster geschrieben; in der Liste zeigt 📝, dass eine Notiz da ist. Nur bei einzelnen Todos.
 - Eigene Listen (z. B. „Einkaufen“, „Geschenkideen“): Einträge ohne Datum, landen nie unter „Wichtig“. Im Reiter Todos ganz unten als Übersicht; Tippen öffnet die Liste. Abgehakte Einträge bleiben 24 Stunden durchgestrichen stehen und werden dann gelöscht.
 
 ## Erinnerungen
