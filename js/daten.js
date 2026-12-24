@@ -11,6 +11,9 @@ export const d = {
   habitHaken: new Map(),   // "habitId|tag" → gewählte Art (oder '')
   todos: [],
   serien: [],              // wiederkehrende Todos
+  todoPunkte: [],          // Checklisten-Punkte in Todos
+  listen: [],              // eigene Listen (z. B. Einkaufen)
+  eintraege: [],           // Einträge der eigenen Listen
 };
 
 // ---------- Neu zeichnen nach Änderungen ----------
@@ -53,10 +56,15 @@ const nachReihenfolge = (a, b) => a.reihenfolge - b.reihenfolge || a.erstellt_am
 
 // ---------- Laden ----------
 export async function ladeAlles() {
-  const [routinen, punkte, habits, rHaken, hHaken, todos, serien] = await Promise.all([
+  // Listen-Einträge, die schon länger als 24 Stunden abgehakt sind, endgültig löschen
+  const grenze = new Date(Date.now() - ERLEDIGT_SICHTBAR_STUNDEN * 3600 * 1000).toISOString();
+  await supabase.from('listen_eintraege').delete().lt('erledigt_am', grenze);
+
+  const [routinen, punkte, habits, rHaken, hHaken, todos, serien, todoPunkte, listen, eintraege] = await Promise.all([
     alleZeilen('routinen'), alleZeilen('routine_punkte'), alleZeilen('habits'),
     alleZeilen('routine_haken'), alleZeilen('habit_haken'),
     alleZeilen('todos'), alleZeilen('todo_serien'),
+    alleZeilen('todo_punkte'), alleZeilen('listen'), alleZeilen('listen_eintraege'),
   ]);
 
   // Beim allerersten Start: Morgen- und Abendroutine sowie Sport anlegen
@@ -72,6 +80,9 @@ export async function ladeAlles() {
   d.habitHaken = new Map(hHaken.map((h) => [h.habit_id + '|' + h.tag, h.art || '']));
   d.todos = todos.map(kurzeUhrzeit);
   d.serien = serien.map(kurzeUhrzeit);
+  d.todoPunkte = todoPunkte.sort(nachReihenfolge);
+  d.listen = listen.sort((a, b) => a.erstellt_am.localeCompare(b.erstellt_am));
+  d.eintraege = eintraege.sort((a, b) => a.erstellt_am.localeCompare(b.erstellt_am));
   await erzeugeVorkommen(); // fehlende Vorkommen wiederkehrender Todos anlegen
 }
 
@@ -318,8 +329,9 @@ export async function erzeugeVorkommen() {
 
 // ---------- Todos ändern ----------
 export async function neuesTodo(felder) {
-  const neu = pruefe(await supabase.from('todos').insert(felder).select().single());
-  d.todos.push(kurzeUhrzeit(neu));
+  const neu = kurzeUhrzeit(pruefe(await supabase.from('todos').insert(felder).select().single()));
+  d.todos.push(neu);
+  return neu;
 }
 
 export async function aendereTodo(id, felder) {
@@ -334,6 +346,7 @@ export async function schalteTodo(id) {
 
 export async function loescheTodo(id) {
   d.todos = d.todos.filter((t) => t.id !== id);
+  d.todoPunkte = d.todoPunkte.filter((p) => p.todo_id !== id); // Datenbank löscht sie automatisch mit
   pruefe(await supabase.from('todos').delete().eq('id', id));
 }
 
@@ -360,4 +373,87 @@ export async function loescheSerie(id) {
   d.serien = d.serien.filter((s) => s.id !== id);
   d.todos = d.todos.filter((t) => t.serie_id !== id);
   pruefe(await supabase.from('todo_serien').delete().eq('id', id));
+}
+
+// ---------- Checkliste in einem Todo ----------
+export const punkteVonTodo = (todoId) => d.todoPunkte.filter((p) => p.todo_id === todoId);
+
+export async function schalteTodoPunkt(id) {
+  const punkt = d.todoPunkte.find((p) => p.id === id);
+  punkt.erledigt = !punkt.erledigt;
+  pruefe(await supabase.from('todo_punkte').update({ erledigt: punkt.erledigt }).eq('id', id));
+}
+
+// Speichert die Checkliste aus dem Bearbeiten-Fenster.
+// entwurf: [{ id (fehlt bei neuen), text }] in der gewünschten Reihenfolge
+export async function speichereTodoPunkte(todoId, entwurf) {
+  const alt = punkteVonTodo(todoId);
+  const weg = alt.filter((p) => !entwurf.some((n) => n.id === p.id));
+  d.todoPunkte = d.todoPunkte.filter((p) => !weg.includes(p));
+  const geaendert = [];
+  const neue = [];
+  entwurf.forEach((n, nr) => {
+    const p = alt.find((x) => x.id === n.id);
+    if (!p) neue.push({ todo_id: todoId, text: n.text, reihenfolge: nr });
+    else if (p.text !== n.text || p.reihenfolge !== nr) {
+      Object.assign(p, { text: n.text, reihenfolge: nr });
+      geaendert.push(p);
+    }
+  });
+  d.todoPunkte.sort(nachReihenfolge);
+  if (weg.length) pruefe(await supabase.from('todo_punkte').delete().in('id', weg.map((p) => p.id)));
+  await Promise.all(geaendert.map(async (p) => pruefe(await supabase.from('todo_punkte')
+    .update({ text: p.text, reihenfolge: p.reihenfolge }).eq('id', p.id))));
+  if (neue.length) {
+    d.todoPunkte.push(...pruefe(await supabase.from('todo_punkte').insert(neue).select()));
+    d.todoPunkte.sort(nachReihenfolge);
+  }
+}
+
+// =========================================================
+// Eigene Listen (z. B. Einkaufen, Geschenkideen)
+// =========================================================
+
+// Offene Einträge und solche, die vor weniger als 24 Stunden abgehakt wurden.
+// Offene zuerst, abgehakte darunter.
+export function eintraegeVon(listeId) {
+  const alle = d.eintraege.filter((e) => e.liste_id === listeId && (!e.erledigt_am
+    || Date.now() - new Date(e.erledigt_am).getTime() < ERLEDIGT_SICHTBAR_STUNDEN * 3600 * 1000));
+  return [...alle.filter((e) => !e.erledigt_am), ...alle.filter((e) => e.erledigt_am)];
+}
+
+export const offeneEintraege = (listeId) =>
+  d.eintraege.filter((e) => e.liste_id === listeId && !e.erledigt_am).length;
+
+export async function neueListe(name) {
+  const neu = pruefe(await supabase.from('listen').insert({ name }).select().single());
+  d.listen.push(neu);
+  return neu;
+}
+
+export async function benenneListe(id, name) {
+  d.listen.find((l) => l.id === id).name = name;
+  pruefe(await supabase.from('listen').update({ name }).eq('id', id));
+}
+
+export async function loescheListe(id) {
+  d.listen = d.listen.filter((l) => l.id !== id);
+  d.eintraege = d.eintraege.filter((e) => e.liste_id !== id);
+  pruefe(await supabase.from('listen').delete().eq('id', id));
+}
+
+export async function neuerEintrag(listeId, text) {
+  d.eintraege.push(pruefe(await supabase.from('listen_eintraege')
+    .insert({ liste_id: listeId, text }).select().single()));
+}
+
+export async function schalteEintrag(id) {
+  const e = d.eintraege.find((x) => x.id === id);
+  e.erledigt_am = e.erledigt_am ? null : new Date().toISOString();
+  pruefe(await supabase.from('listen_eintraege').update({ erledigt_am: e.erledigt_am }).eq('id', id));
+}
+
+export async function loescheEintrag(id) {
+  d.eintraege = d.eintraege.filter((e) => e.id !== id);
+  pruefe(await supabase.from('listen_eintraege').delete().eq('id', id));
 }
