@@ -56,10 +56,6 @@ const nachReihenfolge = (a, b) => a.reihenfolge - b.reihenfolge || a.erstellt_am
 
 // ---------- Laden ----------
 export async function ladeAlles() {
-  // Listen-Einträge, die schon länger als 24 Stunden abgehakt sind, endgültig löschen
-  const grenze = new Date(Date.now() - ERLEDIGT_SICHTBAR_STUNDEN * 3600 * 1000).toISOString();
-  await supabase.from('listen_eintraege').delete().lt('erledigt_am', grenze);
-
   const [routinen, punkte, habits, rHaken, hHaken, todos, serien, todoPunkte, listen, eintraege] = await Promise.all([
     alleZeilen('routinen'), alleZeilen('routine_punkte'), alleZeilen('habits'),
     alleZeilen('routine_haken'), alleZeilen('habit_haken'),
@@ -80,9 +76,10 @@ export async function ladeAlles() {
   d.habitHaken = new Map(hHaken.map((h) => [h.habit_id + '|' + h.tag, h.art || '']));
   d.todos = todos.map(kurzeUhrzeit);
   d.serien = serien.map(kurzeUhrzeit);
-  d.todoPunkte = todoPunkte.sort(nachReihenfolge);
+  d.todoPunkte = todoPunkte.map(kurzeUhrzeit).sort(nachReihenfolge);
   d.listen = listen.sort((a, b) => a.erstellt_am.localeCompare(b.erstellt_am));
-  d.eintraege = eintraege.sort((a, b) => a.erstellt_am.localeCompare(b.erstellt_am));
+  d.eintraege = eintraege.map(kurzeUhrzeit);
+  await raeumeListenAuf();
   await erzeugeVorkommen(); // fehlende Vorkommen wiederkehrender Todos anlegen
 }
 
@@ -378,6 +375,12 @@ export async function loescheSerie(id) {
 // ---------- Checkliste in einem Todo ----------
 export const punkteVonTodo = (todoId) => d.todoPunkte.filter((p) => p.todo_id === todoId);
 
+// Titel, Notiz oder Datum eines Checklisten-Punkts ändern (Fenster „Details“)
+export async function aendereTodoPunkt(id, felder) {
+  Object.assign(d.todoPunkte.find((p) => p.id === id), felder);
+  pruefe(await supabase.from('todo_punkte').update(felder).eq('id', id));
+}
+
 export async function schalteTodoPunkt(id) {
   const punkt = d.todoPunkte.find((p) => p.id === id);
   punkt.erledigt = !punkt.erledigt;
@@ -411,29 +414,47 @@ export async function speichereTodoPunkte(todoId, entwurf) {
 }
 
 // =========================================================
-// Eigene Listen (z. B. Einkaufen, Geschenkideen)
+// Eigene Listen (z. B. Einkaufen, Diese Woche)
+// Jeder Punkt ist entweder ein Überpunkt (eltern_id leer) oder
+// ein Unterpunkt eines Überpunkts. Es gibt nur diese eine Ebene.
 // =========================================================
 
-// Offene Einträge und solche, die vor weniger als 24 Stunden abgehakt wurden.
-// Offene zuerst, abgehakte darunter.
-export function eintraegeVon(listeId) {
-  const alle = d.eintraege.filter((e) => e.liste_id === listeId && (!e.erledigt_am
-    || Date.now() - new Date(e.erledigt_am).getTime() < ERLEDIGT_SICHTBAR_STUNDEN * 3600 * 1000));
-  return [...alle.filter((e) => !e.erledigt_am), ...alle.filter((e) => e.erledigt_am)];
+// Überpunkte einer Liste und Unterpunkte eines Überpunkts, jeweils sortiert
+export const oberpunkteVon = (listeId) =>
+  d.eintraege.filter((e) => e.liste_id === listeId && !e.eltern_id).sort(nachReihenfolge);
+export const kinderVon = (elternId) =>
+  d.eintraege.filter((e) => e.eltern_id === elternId).sort(nachReihenfolge);
+
+// Abgehakt vor mehr als 24 Stunden?
+const langeErledigt = (e) => Boolean(e.erledigt_am)
+  && Date.now() - new Date(e.erledigt_am).getTime() >= ERLEDIGT_SICHTBAR_STUNDEN * 3600 * 1000;
+
+// Sichtbar: offen, vor weniger als 24 Stunden abgehakt oder mit noch sichtbaren Unterpunkten
+export function eintragSichtbar(e) {
+  return !langeErledigt(e) || kinderVon(e.id).some(eintragSichtbar);
+}
+
+// Beim Laden: Punkte, die nicht mehr sichtbar sind, endgültig löschen
+async function raeumeListenAuf() {
+  const weg = d.eintraege.filter((e) => !eintragSichtbar(e));
+  if (!weg.length) return;
+  d.eintraege = d.eintraege.filter((e) => !weg.includes(e));
+  await supabase.from('listen_eintraege').delete().in('id', weg.map((e) => e.id));
 }
 
 export const offeneEintraege = (listeId) =>
-  d.eintraege.filter((e) => e.liste_id === listeId && !e.erledigt_am).length;
+  d.eintraege.filter((e) => e.liste_id === listeId && !e.erledigt_am);
 
-export async function neueListe(name) {
-  const neu = pruefe(await supabase.from('listen').insert({ name }).select().single());
+// ---------- Listen ----------
+export async function neueListe(felder) {
+  const neu = pruefe(await supabase.from('listen').insert(felder).select().single());
   d.listen.push(neu);
   return neu;
 }
 
-export async function benenneListe(id, name) {
-  d.listen.find((l) => l.id === id).name = name;
-  pruefe(await supabase.from('listen').update({ name }).eq('id', id));
+export async function aendereListe(id, felder) {
+  Object.assign(d.listen.find((l) => l.id === id), felder);
+  pruefe(await supabase.from('listen').update(felder).eq('id', id));
 }
 
 export async function loescheListe(id) {
@@ -442,18 +463,63 @@ export async function loescheListe(id) {
   pruefe(await supabase.from('listen').delete().eq('id', id));
 }
 
-export async function neuerEintrag(listeId, text) {
-  d.eintraege.push(pruefe(await supabase.from('listen_eintraege')
-    .insert({ liste_id: listeId, text }).select().single()));
+// ---------- Punkte ----------
+// Neuer Punkt am Ende der Liste (elternId leer) oder am Ende der Unterpunkte
+export async function neuerEintrag(listeId, text, elternId = null) {
+  const geschwister = elternId ? kinderVon(elternId) : oberpunkteVon(listeId);
+  const reihenfolge = geschwister.length ? geschwister[geschwister.length - 1].reihenfolge + 1 : 0;
+  const neu = pruefe(await supabase.from('listen_eintraege')
+    .insert({ liste_id: listeId, text, eltern_id: elternId, reihenfolge }).select().single());
+  d.eintraege.push(kurzeUhrzeit(neu));
 }
 
+export async function aendereEintrag(id, felder) {
+  Object.assign(d.eintraege.find((e) => e.id === id), felder);
+  pruefe(await supabase.from('listen_eintraege').update(felder).eq('id', id));
+}
+
+// Abhaken oder Haken entfernen. Ein abgehakter Überpunkt hakt auch seine offenen Unterpunkte ab.
 export async function schalteEintrag(id) {
   const e = d.eintraege.find((x) => x.id === id);
-  e.erledigt_am = e.erledigt_am ? null : new Date().toISOString();
-  pruefe(await supabase.from('listen_eintraege').update({ erledigt_am: e.erledigt_am }).eq('id', id));
+  const zeit = e.erledigt_am ? null : new Date().toISOString();
+  const betroffen = [e, ...(zeit ? kinderVon(id).filter((k) => !k.erledigt_am) : [])];
+  betroffen.forEach((x) => { x.erledigt_am = zeit; });
+  pruefe(await supabase.from('listen_eintraege').update({ erledigt_am: zeit }).in('id', betroffen.map((x) => x.id)));
 }
 
+// Löscht den Punkt samt Unterpunkten (die Datenbank löscht Unterpunkte automatisch mit)
 export async function loescheEintrag(id) {
-  d.eintraege = d.eintraege.filter((e) => e.id !== id);
+  d.eintraege = d.eintraege.filter((e) => e.id !== id && e.eltern_id !== id);
   pruefe(await supabase.from('listen_eintraege').delete().eq('id', id));
+}
+
+// Reihenfolge nach der Liste der ids neu durchnummerieren und nur Geänderte speichern
+export async function ordneNeu(ids) {
+  const geaendert = [];
+  ids.forEach((id, nr) => {
+    const e = d.eintraege.find((x) => x.id === id);
+    if (e && e.reihenfolge !== nr) { e.reihenfolge = nr; geaendert.push(e); }
+  });
+  await Promise.all(geaendert.map(async (e) =>
+    pruefe(await supabase.from('listen_eintraege').update({ reihenfolge: e.reihenfolge }).eq('id', e.id))));
+}
+
+// Unterpunkt eines anderen Überpunkts machen (ans Ende) – oder mit elternId = null zum Überpunkt.
+// Ein neuer Überpunkt kommt direkt unter seinen bisherigen Überpunkt.
+export async function verschiebeEintrag(id, elternId) {
+  const e = d.eintraege.find((x) => x.id === id);
+  if (e.eltern_id === elternId) return;
+  const alterEltern = e.eltern_id;
+  if (elternId) {
+    const kinder = kinderVon(elternId);
+    const reihenfolge = kinder.length ? kinder[kinder.length - 1].reihenfolge + 1 : 0;
+    await aendereEintrag(id, { eltern_id: elternId, reihenfolge });
+  } else {
+    e.eltern_id = null;
+    const oben = oberpunkteVon(e.liste_id).filter((x) => x.id !== id);
+    const stelle = oben.findIndex((x) => x.id === alterEltern) + 1; // direkt darunter
+    oben.splice(stelle, 0, e);
+    pruefe(await supabase.from('listen_eintraege').update({ eltern_id: null }).eq('id', id));
+    await ordneNeu(oben.map((x) => x.id));
+  }
 }

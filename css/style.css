@@ -16,6 +16,7 @@
   --farbe-wichtig: #D93636;        /* roter Kasten „Wichtig“ */
   --farbe-wichtig-hell: #FDEDED;
   --farbe-leer: #ECEEF2;      /* leere Kästchen im Raster */
+  --farbe-linie: #D5D8DE;     /* Linie links neben Unterpunkten ohne eigene Farbe */
 
   /* Habit-Farben (Vorschläge) */
   --habit-1: #12A37F;
@@ -569,20 +570,245 @@ input.zahl-feld { width: 64px; margin: 0; text-align: center; }
 .unterpunkte { list-style: none; margin: 0 0 6px; padding: 0 0 0 36px; }
 .liste .unterpunkte li + li { border-top: none; }
 .unterpunkte .haken { width: 20px; height: 20px; }
+.unterpunkt { display: flex; align-items: center; gap: 12px; }
 
-/* Abgehakte Unterpunkte und Listen-Einträge: durchgestrichen */
-.unterpunkte .erledigt span, .eintrag-zeile.erledigt label span {
+#todo-punkte-feld { margin-bottom: var(--abstand-m); }
+
+/* ===== Eigene Listen ===== */
+/* Umschalter „Aufgaben | Listen“ */
+.segmente.gross button { min-height: 40px; font-size: var(--schrift-normal); }
+
+/* Übersicht: Kacheln */
+.kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kachel {
+  min-height: 118px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--abstand-s);
+  border: var(--rand-breite) solid var(--farbe-rand);
+  border-radius: var(--radius);
+  background: var(--farbe-karte);
+  color: var(--farbe-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kachel-text { display: flex; flex-direction: column; min-width: 0; }
+.kachel-text b { overflow-wrap: anywhere; }
+.kachel.neu {
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--farbe-linie);
+  background: none;
+  color: var(--farbe-text-gedaempft);
+  font-weight: 600;
+}
+.emoji-kreis {
+  width: 40px; height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--f) 16%, var(--farbe-karte));
+  font-size: 20px;
+}
+
+/* Kopf einer geöffneten Liste */
+.listen-kopf { display: flex; align-items: center; justify-content: space-between; }
+.zurueck, .kopf-knopf {
+  min-height: var(--touch);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--farbe-akzent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mehr-knopf {
+  width: var(--touch); height: var(--touch);
+  border: none;
+  border-radius: 50%;
+  background: var(--farbe-leer);
+  color: var(--farbe-text-gedaempft);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.titel-zeile { display: flex; align-items: center; gap: 12px; margin: var(--abstand-s) 0 var(--abstand-m); }
+.listen-titel { margin: 0; font-size: var(--schrift-titel); }
+.hinweis {
+  padding: var(--abstand-s) 12px;
+  border-radius: 10px;
+  background: var(--farbe-leer);
+  color: var(--farbe-text-gedaempft);
+  font-size: var(--schrift-klein);
+}
+
+/* Punkte einer Liste */
+.listen-karte { padding-top: 4px; padding-bottom: 4px; }
+.eintrag-block + .eintrag-block { border-top: var(--rand-breite) solid var(--farbe-rand); }
+.eintrag-zeile { display: flex; align-items: center; gap: 12px; }
+.eintrag-zeile .haken { accent-color: var(--f, var(--farbe-akzent)); }
+.eintrag-text {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  border: none;
+  background: none;
+  color: var(--farbe-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.eintrag-zeile.ueber .t { font-weight: 700; }
+.fortschritt { font-size: var(--schrift-klein); font-weight: 600; color: var(--farbe-text-gedaempft); }
+.kinder {
+  margin: 0 0 6px 11px;
+  padding-left: 20px;
+  border-left: 3px solid var(--f);
+}
+.kind .haken { width: 20px; height: 20px; }
+.eintrag-zeile.erledigt .t, .unterpunkt.erledigt .t {
   text-decoration: line-through;
   color: var(--farbe-text-gedaempft);
 }
 
-#todo-punkte-feld { margin-bottom: var(--abstand-m); }
+/* Kleine Hinweise: Datum und 📝 */
+.punkt-info { display: flex; align-items: center; gap: var(--abstand-s); margin-top: 2px; font-size: var(--schrift-klein); }
+.chip {
+  padding: 1px 7px;
+  border-radius: 7px;
+  background: var(--farbe-leer);
+  color: var(--farbe-text-gedaempft);
+}
+.chip.rot { background: var(--farbe-wichtig-hell); color: var(--farbe-wichtig); }
 
-/* Fenster einer eigenen Liste */
-.eintrag-zeile { display: flex; align-items: center; gap: var(--abstand-s); }
-.eintrag-zeile label.zeile { flex: 1; min-width: 0; }
-#liste-inhalt { margin-top: var(--abstand-s); }
+/* Eingabe für neue Punkte */
+.punkt-eingabe {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-s);
+  margin: var(--abstand-s) 0;
+  padding-top: var(--abstand-s);
+  border-top: var(--rand-breite) solid var(--farbe-rand);
+}
+.punkt-eingabe input { margin: 0; }
+.einrueck-knopf { padding: 0; width: var(--touch); }
+.einrueck-knopf[aria-pressed="true"] { background: var(--farbe-text); color: var(--farbe-karte); }
+.einrueck-knopf:disabled { opacity: 0.35; }
+.knopf-plus {
+  width: var(--touch); height: var(--touch);
+  flex-shrink: 0;
+  border: none;
+  border-radius: 10px;
+  background: var(--farbe-akzent);
+  color: var(--farbe-akzent-text);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+/* Sortieren */
+.griff {
+  width: var(--touch);
+  min-height: var(--touch);
+  margin-left: -12px;
+  display: grid;
+  place-items: center;
+  color: var(--farbe-text-gedaempft);
+  font-size: 22px;
+  touch-action: none;   /* beim Ziehen nicht die Seite scrollen */
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.knopf-klein.ebene { padding: 0; width: var(--touch); }
+.knopf-klein.ebene:disabled { opacity: 0.3; }
+.gezogen {
+  position: relative;
+  z-index: 2;
+  border-radius: 12px;
+  background: var(--farbe-karte);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+/* ===== Fenster von unten (Details, Menü) ===== */
+.dialog.unten {
+  width: 100%;
+  max-width: 560px;
+  margin-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.dialog-kopf { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--abstand-s); }
+.dialog .dialog-kopf h2 { margin: 0; }
 .dialog h2:focus { outline: none; }
+
+/* Schalter (z. B. Datum an/aus) */
+.schalter-zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  margin: 0;
+  border-top: var(--rand-breite) solid var(--farbe-rand);
+  font-size: var(--schrift-normal);
+  font-weight: 400;
+  color: var(--farbe-text);
+}
+input.schalter {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 51px; height: 31px;
+  margin: 0;
+  border-radius: 16px;
+  background: var(--farbe-leer);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+input.schalter::before {
+  content: "";
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 27px; height: 27px;
+  border-radius: 50%;
+  background: var(--farbe-karte);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: left 0.2s;
+}
+input.schalter:checked { background: var(--farbe-akzent); }
+input.schalter:checked::before { left: 22px; }
+
+/* Farb- und Emoji-Auswahl */
+.farben-zeile { display: flex; gap: 12px; min-height: var(--touch); align-items: center; margin-bottom: var(--abstand-m); }
+.farb-kreis {
+  width: 36px; height: 36px;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.farb-kreis.keine { border: 2px dashed var(--farbe-linie); background: var(--farbe-karte); }
+.farb-kreis[aria-pressed="true"] { outline: 3px solid var(--farbe-text); outline-offset: 2px; }
+.emoji-zeile { display: flex; gap: var(--abstand-s); align-items: flex-start; }
+input.emoji-feld { width: 64px; flex-shrink: 0; text-align: center; font-size: 24px; }
+.emoji-auswahl { display: flex; flex-wrap: wrap; gap: 4px; }
+.emoji-knopf {
+  width: 40px; height: var(--touch);
+  border: none;
+  border-radius: 10px;
+  background: var(--farbe-hintergrund);
+  font-size: 20px;
+  cursor: pointer;
+}
 
 .zwei-spalten { display: flex; gap: var(--abstand-s); }
 .zwei-spalten > div { flex: 1; min-width: 0; }
