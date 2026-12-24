@@ -38,7 +38,7 @@ Nur eine Person nutzt sie. Sprache der Oberfläche: Deutsch.
   3. Morgen- und Abendroutine zum Abhaken
   4. Habits
   5. Todos des Tages
-- Stil „Klar“: hell und aufgeräumt, Farbe kommt nur von den Habits.
+- Stil „Klar“: hell und aufgeräumt, Farbe kommt nur von den Habits (Ausnahme: selbst gewählte Farben von Listen und Überpunkten in Listen).
 - Alle Farben, Schriften und Abstände als CSS-Variablen an EINER Stelle, damit sich das Design später leicht ändern lässt (auch ein dunkler Modus).
 
 Startwerte für die Design-Variablen:
@@ -90,9 +90,15 @@ Getrennt von Routinen und Habits, nicht im Kalender.
 - Bereich „Wichtig“: sammelt alle überfälligen Todos, älteste oben, mit „seit“-Datum (z. B. „Übungsblatt 7 · seit Mo, 30.11.“).
   - Auf Heute als roter Kasten ganz oben, nur wenn nicht leer.
   - Im Reiter Todos ganz oben, darunter „Diese Woche“ und „Später“.
-- Checkliste in einem Todo (z. B. „Einkaufen“: Milch, Brot): Unterpunkte stehen unter dem Todo und werden dort abgehakt. Angelegt werden sie im Bearbeiten-Fenster. Das Todo selbst hake ich von Hand ab. Nur bei einzelnen Todos, nicht bei wiederkehrenden.
+- Checkliste in einem Todo (z. B. „Einkaufen“: Milch, Brot): Unterpunkte stehen unter dem Todo und werden dort abgehakt. Angelegt werden sie im Bearbeiten-Fenster. Tippen auf einen Unterpunkt öffnet „Details“ (Notiz, Datum). Das Todo selbst hake ich von Hand ab. Nur bei einzelnen Todos, nicht bei wiederkehrenden.
 - Notiz zu einem Todo (optional, mehrzeilig): wird im Bearbeiten-Fenster geschrieben; in der Liste zeigt 📝, dass eine Notiz da ist. Nur bei einzelnen Todos.
-- Eigene Listen (z. B. „Einkaufen“, „Geschenkideen“): Einträge ohne Datum, landen nie unter „Wichtig“. Im Reiter Todos ganz unten als Übersicht; Tippen öffnet die Liste. Abgehakte Einträge bleiben 24 Stunden durchgestrichen stehen und werden dann gelöscht.
+- Eigene Listen (z. B. „Diese Woche“, „Einkaufen“):
+  - Im Reiter Todos oben ein Umschalter „Aufgaben | Listen“. Unter „Listen“ Kacheln mit Emoji, Farbe und Anzahl offener Punkte; Tippen öffnet die Liste als eigene Seite.
+  - Über- und Unterpunkte (eine Ebene, „Einrücken“): Unterpunkte stehen eingerückt mit einer farbigen Linie in der Farbe des Überpunkts; Überpunkte zeigen den Fortschritt (z. B. 1/3). Neuer Punkt über das Feld unten in der Liste, mit ⇥ als Unterpunkt des letzten Überpunkts.
+  - Tippen auf einen Punkt öffnet „Details“: Titel, Notiz, optionales Datum mit Uhrzeit, „Gehört zu“, Farbe (nur Überpunkte), Löschen. In der Liste nur kleine Hinweise (Datum, 📝); vergangenes Datum rot.
+  - Das Datum ist nur eine Info in der Liste: Listen-Punkte erscheinen nicht auf „Heute“ und nicht unter „Wichtig“.
+  - Menü „···“: Sortieren (am Griff ≡ ziehen, ⇥/⇤ für die Ebene), Name/Emoji/Farbe, Liste löschen.
+  - Abgehakter Überpunkt hakt seine Unterpunkte mit ab. Abgehakte Punkte bleiben 24 Stunden durchgestrichen stehen und werden dann gelöscht.
 
 ## Erinnerungen
 

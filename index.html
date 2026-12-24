@@ -232,19 +232,74 @@
     </form>
   </dialog>
 
-  <!-- Fenster: eigene Liste (z. B. Einkaufen) -->
-  <dialog id="liste-dialog" class="dialog" aria-labelledby="liste-titel">
+  <!-- Fenster: eigene Liste anlegen oder bearbeiten -->
+  <dialog id="liste-dialog" class="dialog" aria-labelledby="liste-ueberschrift">
+    <form id="liste-form" class="dialog-innen">
+      <h2 id="liste-ueberschrift">Neue Liste</h2>
+
+      <label for="liste-name">Name</label>
+      <input id="liste-name" type="text" required placeholder="z. B. Diese Woche">
+
+      <label for="liste-emoji">Emoji</label>
+      <div class="emoji-zeile">
+        <input id="liste-emoji" type="text" class="emoji-feld" maxlength="8">
+        <div id="liste-emojis" class="emoji-auswahl"></div>
+      </div>
+
+      <label>Farbe</label>
+      <div id="liste-farben" class="farben-zeile"></div>
+
+      <button type="submit" class="knopf-haupt abstand-oben">Speichern</button>
+      <button type="button" id="liste-abbrechen" class="knopf-zweit neutral">Abbrechen</button>
+    </form>
+  </dialog>
+
+  <!-- Menü „···“ einer Liste -->
+  <dialog id="listen-menue" class="dialog unten" aria-label="Liste">
     <div class="dialog-innen">
-      <h2 id="liste-titel" tabindex="-1" autofocus>Liste</h2>
-      <form id="liste-neu-form" class="neu-zeile">
-        <input id="liste-neu" type="text" placeholder="Neuer Eintrag" aria-label="Neuer Eintrag" enterkeyhint="enter" required>
-        <button type="submit" class="knopf-klein">Hinzufügen</button>
-      </form>
-      <div id="liste-inhalt"></div>
-      <button type="button" id="liste-fertig" class="knopf-haupt abstand-oben">Fertig</button>
-      <button type="button" id="liste-umbenennen" class="knopf-zweit neutral">Umbenennen</button>
-      <button type="button" id="liste-loeschen" class="knopf-zweit">Liste löschen</button>
+      <button type="button" class="knopf-zweit neutral" data-menue="sortieren">Sortieren</button>
+      <button type="button" class="knopf-zweit neutral" data-menue="bearbeiten">Name, Emoji und Farbe</button>
+      <button type="button" class="knopf-zweit" data-menue="loeschen">Liste löschen</button>
+      <button type="button" class="knopf-zweit neutral" data-menue="abbrechen">Abbrechen</button>
     </div>
+  </dialog>
+
+  <!-- Fenster „Details“: Notiz, Datum usw. zu einem Listen- oder Checklisten-Punkt -->
+  <dialog id="details-dialog" class="dialog unten" aria-labelledby="details-ueberschrift">
+    <form id="details-form" class="dialog-innen">
+      <div class="dialog-kopf">
+        <h2 id="details-ueberschrift" tabindex="-1" autofocus>Details</h2>
+        <button type="submit" class="kopf-knopf">Fertig</button>
+      </div>
+
+      <label for="details-text">Titel</label>
+      <input id="details-text" type="text" required>
+
+      <label for="details-notiz">Notiz</label>
+      <textarea id="details-notiz" rows="3"></textarea>
+
+      <label class="schalter-zeile">
+        <span>Datum</span>
+        <input id="details-datum-an" type="checkbox" class="schalter" role="switch">
+      </label>
+      <div id="details-datum-felder" class="zwei-spalten">
+        <div><input id="details-datum" type="date" aria-label="Datum"></div>
+        <div><input id="details-uhrzeit" type="time" aria-label="Uhrzeit (optional)"></div>
+      </div>
+
+      <div id="details-eltern-feld">
+        <label for="details-eltern">Gehört zu</label>
+        <select id="details-eltern"></select>
+      </div>
+
+      <div id="details-farbe-feld">
+        <label>Farbe (für die Unterpunkte)</label>
+        <div id="details-farben" class="farben-zeile"></div>
+      </div>
+
+      <button type="button" id="details-abbrechen" class="knopf-zweit neutral">Abbrechen</button>
+      <button type="button" id="details-loeschen" class="knopf-zweit">Punkt löschen</button>
+    </form>
   </dialog>
 
   <script type="module" src="js/app.js" onerror="zeigeStartfehler('Programmdatei konnte nicht geladen werden')"></script>

@@ -3,12 +3,13 @@ import {
   d, aktion, beiAenderung, todoPlatz, nachFaelligkeit, naechstesVorkommen,
   neuesTodo, aendereTodo, schalteTodo, loescheTodo, speichereSerie, loescheSerie,
   punkteVonTodo, schalteTodoPunkt, speichereTodoPunkte,
-  eintraegeVon, offeneEintraege, neueListe, benenneListe, loescheListe,
-  neuerEintrag, schalteEintrag, loescheEintrag,
 } from './daten.js';
+import { listenUebersicht, listenSeite, istListeOffen } from './listen.js';
+import { oeffneDetails, infoHinweise } from './details.js';
 import { heute, plusTage, wochenStart, format, kurzDatum, esc } from './hilfen.js';
 
 const el = document.getElementById('todos-inhalt');
+let ansicht = 'aufgaben'; // Umschalter oben: 'aufgaben' oder 'listen'
 
 // ---------- Bausteine (auch für „Heute“) ----------
 
@@ -31,11 +32,13 @@ function todoZeile(t, info) {
       </div>
       ${punkte.length && !t.erledigt_am ? `
         <ul class="unterpunkte">${punkte.map((p) => `
-          <li class="${p.erledigt ? 'erledigt' : ''}">
-            <label class="zeile">
-              <input type="checkbox" class="haken" data-todo-punkt-haken="${p.id}" ${p.erledigt ? 'checked' : ''}>
-              <span>${esc(p.text)}</span>
-            </label>
+          <li class="unterpunkt ${p.erledigt ? 'erledigt' : ''}">
+            <input type="checkbox" class="haken" data-todo-punkt-haken="${p.id}" ${p.erledigt ? 'checked' : ''}
+              aria-label="Erledigt: ${esc(p.text)}">
+            <button type="button" class="eintrag-text" data-todo-punkt-details="${p.id}">
+              <span class="t">${esc(p.text)}</span>
+              ${infoHinweise(p)}
+            </button>
           </li>`).join('')}
         </ul>` : ''}
     </li>`;
@@ -89,12 +92,29 @@ export function tagesTodos(tag) {
 
 // ---------- Reiter „Todos“ ----------
 function zeichne() {
+  // Geöffnete Liste: ganze Seite ohne Umschalter und ohne Überschrift „Todos“
+  const listeOffen = ansicht === 'listen' && istListeOffen();
+  document.getElementById('titel-todos').hidden = listeOffen;
+  if (listeOffen) {
+    el.innerHTML = listenSeite();
+    return;
+  }
+  const umschalter = `
+    <div class="segmente gross" role="group" aria-label="Ansicht">
+      <button type="button" data-ansicht="aufgaben" aria-pressed="${ansicht === 'aufgaben'}">Aufgaben</button>
+      <button type="button" data-ansicht="listen" aria-pressed="${ansicht === 'listen'}">Listen</button>
+    </div>`;
+  if (ansicht === 'listen') {
+    el.innerHTML = umschalter + listenUebersicht();
+    return;
+  }
+
   const sonntag = plusTage(wochenStart(heute()), 6);
   const liste = d.todos.filter((t) => todoPlatz(t) === 'liste').sort(nachFaelligkeit);
   const dieseWoche = liste.filter((t) => t.faellig_am <= sonntag);
   const spaeter = liste.filter((t) => t.faellig_am > sonntag);
 
-  el.innerHTML = `
+  el.innerHTML = umschalter + `
     <button type="button" class="knopf-haupt" data-todo-neu>Todo hinzufügen</button>
     ${wichtigKarte()}
     <h2>Diese Woche</h2>
@@ -116,24 +136,6 @@ function zeichne() {
             <span class="gedaempft klein">Bearbeiten</span>
           </button></li>`).join('')}</ul>`
       : '<p class="gedaempft">Noch keine. Lege ein Todo mit Wiederholung an.</p>'}</div>
-    <h2>Listen</h2>
-    <div class="karte">
-      ${d.listen.length
-        ? `<ul class="liste">${d.listen.map((l) => {
-          const offen = offeneEintraege(l.id);
-          return `
-          <li><button type="button" class="zeile-knopf" data-liste-oeffnen="${l.id}">
-            <span class="habit-text"><span>${esc(l.name)}</span></span>
-            <span class="gedaempft klein">${offen ? `${offen} offen` : ''}</span>
-            <span class="gedaempft" aria-hidden="true">›</span>
-          </button></li>`;
-        }).join('')}</ul>`
-        : '<p class="gedaempft">Noch keine Listen, z. B. für Einkäufe oder Geschenkideen.</p>'}
-      <form class="neu-zeile" data-liste-neu>
-        <input type="text" placeholder="Neue Liste" aria-label="Name der neuen Liste" required>
-        <button type="submit" class="knopf-klein">Anlegen</button>
-      </form>
-    </div>
   `;
 }
 
@@ -158,7 +160,6 @@ document.addEventListener('change', (e) => {
   const f = e.target.dataset;
   if (f.todoHaken) aktion(() => schalteTodo(f.todoHaken));
   if (f.todoPunktHaken) aktion(() => schalteTodoPunkt(f.todoPunktHaken));
-  if (f.eintragHaken) aktion(() => schalteEintrag(f.eintragHaken));
 });
 
 document.addEventListener('click', (e) => {
@@ -167,21 +168,11 @@ document.addEventListener('click', (e) => {
   if (k.dataset.todoBearbeiten) oeffneDialog('todo', d.todos.find((t) => t.id === k.dataset.todoBearbeiten));
   if (k.dataset.serieBearbeiten) oeffneDialog('serie', d.serien.find((s) => s.id === k.dataset.serieBearbeiten));
   if (k.dataset.todoNeu !== undefined) oeffneDialog('neu', null);
-  if (k.dataset.listeOeffnen) oeffneListe(k.dataset.listeOeffnen);
-  if (k.dataset.eintragLoeschen) aktion(() => loescheEintrag(k.dataset.eintragLoeschen));
-});
-
-// Neue Liste anlegen und gleich öffnen
-document.addEventListener('submit', async (e) => {
-  if (e.target.dataset.listeNeu === undefined) return;
-  e.preventDefault();
-  const feld = e.target.querySelector('input');
-  const name = feld.value.trim();
-  if (!name) return;
-  feld.value = '';
-  let neu = null;
-  await aktion(async () => { neu = await neueListe(name); });
-  if (neu) oeffneListe(neu.id);
+  if (k.dataset.todoPunktDetails) oeffneDetails('todoPunkt', d.todoPunkte.find((p) => p.id === k.dataset.todoPunktDetails));
+  if (k.dataset.ansicht) {
+    ansicht = k.dataset.ansicht;
+    zeichne();
+  }
 });
 
 // Schnelles Anlegen auf „Heute“
@@ -347,63 +338,4 @@ $('todo-loeschen').addEventListener('click', () => {
   }
 });
 
-// ---------- Fenster: eigene Liste ----------
-const listeDialog = $('liste-dialog');
-let offeneListe = null; // id der gerade geöffneten Liste
-
-function oeffneListe(id) {
-  offeneListe = id;
-  $('liste-neu').value = '';
-  zeichneListe();
-  listeDialog.showModal();
-}
-
-function zeichneListe() {
-  if (!offeneListe) return;
-  const liste = d.listen.find((l) => l.id === offeneListe);
-  if (!liste) { // z. B. auf dem anderen Gerät gelöscht
-    if (listeDialog.open) listeDialog.close();
-    return;
-  }
-  $('liste-titel').textContent = liste.name;
-  const eintraege = eintraegeVon(liste.id);
-  $('liste-inhalt').innerHTML = eintraege.length
-    ? `<ul class="liste">${eintraege.map((e) => `
-        <li class="eintrag-zeile ${e.erledigt_am ? 'erledigt' : ''}">
-          <label class="zeile">
-            <input type="checkbox" class="haken" data-eintrag-haken="${e.id}" ${e.erledigt_am ? 'checked' : ''}>
-            <span>${esc(e.text)}</span>
-          </label>
-          <button type="button" class="mini rot" data-eintrag-loeschen="${e.id}" aria-label="${esc(e.text)} löschen">✕</button>
-        </li>`).join('')}</ul>`
-    : '<p class="gedaempft">Noch leer. Tippe oben einen Eintrag ein.</p>';
-}
-
-listeDialog.addEventListener('close', () => { offeneListe = null; });
-$('liste-fertig').addEventListener('click', () => listeDialog.close());
-
-$('liste-neu-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const text = $('liste-neu').value.trim();
-  const id = offeneListe;
-  if (!text || !id) return;
-  $('liste-neu').value = '';
-  await aktion(() => neuerEintrag(id, text));
-  if (listeDialog.open) $('liste-neu').focus(); // gleich den nächsten eintippen
-});
-
-$('liste-umbenennen').addEventListener('click', () => {
-  const liste = d.listen.find((l) => l.id === offeneListe);
-  const name = prompt('Neuer Name der Liste', liste.name)?.trim();
-  if (name) aktion(() => benenneListe(liste.id, name));
-});
-
-$('liste-loeschen').addEventListener('click', () => {
-  const liste = d.listen.find((l) => l.id === offeneListe);
-  if (!confirm(`Liste „${liste.name}“ mit allen Einträgen löschen?`)) return;
-  listeDialog.close();
-  aktion(() => loescheListe(liste.id));
-});
-
 beiAenderung(zeichne);
-beiAenderung(zeichneListe);
